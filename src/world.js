@@ -7,7 +7,7 @@ function chunk(index,route){
   const root=new T.Group(),from=index*84
   const objects=Terrain.sites(index,route)
   const height=(x,s)=>Terrain.sample(x,s,route)
-  carriageway(root,from,from+84)
+  carriageway(root,from,from+84,route)
   delta(root,index,route,objects)
   woodland(root,index,route,objects,height)
   const footprints=objects.filter(o=>o.type==='block'||o.type==='stall')
@@ -24,6 +24,7 @@ function createView(){
   bindVolume(gl)
   document.querySelector('#scene').append(canvas)
   const scene=new T.Scene(),climate=weather(scene,renderer)
+  preparePaving(renderer)
   const post=pipeline(renderer,climate.sun,climate.outer),heat=[new T.Vector4(),new T.Vector4()]
   const camera=new T.PerspectiveCamera(56,1,.045,470)
   const cab=makeCab(),chunks=new Map(),pose=vehicle()
@@ -168,5 +169,5 @@ function createView(){
     }
   }
   let mean=17,count=0,cut=0
-  return {draw,look,stats:()=>perf,cab,camera,pose,gl,post,showSky:climate.show}
+  return {draw,look,stats:()=>perf,cab,camera,pose,gl,renderer,post,showSky:climate.show}
 }

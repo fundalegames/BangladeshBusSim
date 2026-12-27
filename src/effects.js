@@ -13,7 +13,7 @@ const atmosphere={
   flareB:{value:new T.Vector4()},flareColourB:{value:new T.Vector3(1,.55,.2)},
   beam:{value:new T.Vector4()},beamDir:{value:new T.Vector3(0,0,-1)},
   capture:{value:0},localSky:{value:null},skyMix:{value:0},
-  wetness:{value:0},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()}
+  wetness:{value:0},rain:{value:0},rings:{value:Array.from({length:6},()=>new T.Vector4())},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()}
 }
 // Blend two overlapping, nested orthographic projections inside the same
 // directional BRDF. The outer light only supplies a shadow map.
@@ -369,7 +369,7 @@ function reflections(scene,renderer){
         chunk.visible=false;hidden.push(chunk);continue
       }
       for(const child of chunk.children){
-        if(child.visible&&['pool','plume','detail','forest'].includes(child.name)){
+        if(child.visible&&['pool','plume','detail','carriageway'].includes(child.name)){
           hidden.push(child);child.visible=false
         }else if(!child.visible&&child.name==='far'){
           shown.push(child);child.visible=true

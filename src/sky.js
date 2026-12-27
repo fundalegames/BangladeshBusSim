@@ -2,9 +2,9 @@
 // Three versions of the same polluted evening. Sun elevation and azimuth are
 // in degrees, azimuth measured from straight ahead (-Z) towards the right.
 const conditions=[
-  {el:10.5,az:-21,sun:[1,.35,.075],power:5.2,ambient:2.5,mie:1.1,cover:.555,cirrus:.8,mist:.0034,ground:.030,gain:1,cloud:1,tint:[1.12,.84,.56],foliage:[.50,.40,.36],grass:[1.02,.86,.98]},
-  {el:6.8,az:17,sun:[1,.285,.055],power:5.4,ambient:2.5,mie:1.35,cover:.57,cirrus:1,mist:.0040,ground:.036,gain:1.05,cloud:1,tint:[1.16,.76,.50],foliage:[.50,.36,.33],grass:[1.08,.82,.92]},
-  {el:8.4,az:-13,sun:[1,.325,.075],power:4.6,ambient:2.7,mie:1.25,cover:.625,cirrus:.62,mist:.0047,ground:.044,gain:1,cloud:1.35,tint:[1.1,.83,.62],foliage:[.50,.42,.41],grass:[.95,.86,1.05]}
+  {el:10.5,az:-21,sun:[1,.35,.075],power:5.2,ambient:3.7,mie:1.1,cover:.555,cirrus:.8,mist:.0034,ground:.030,gain:1,cloud:1,tint:[1.12,.84,.56],foliage:[.50,.40,.36],grass:[1.02,.86,.98]},
+  {el:6.8,az:17,sun:[1,.285,.055],power:5.4,ambient:3.8,mie:1.35,cover:.57,cirrus:1,mist:.0040,ground:.036,gain:1.05,cloud:1,tint:[1.16,.76,.50],foliage:[.50,.36,.33],grass:[1.08,.82,.92]},
+  {el:8.4,az:-13,sun:[1,.325,.075],power:4.6,ambient:3.9,mie:1.25,cover:.625,cirrus:.62,mist:.0047,ground:.044,gain:1,cloud:1.35,tint:[1.1,.83,.62],foliage:[.50,.42,.41],grass:[.95,.86,1.05]}
 ]
 const sunVector=c=>{
   const e=c.el*Math.PI/180,a=c.az*Math.PI/180

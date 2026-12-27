@@ -37,16 +37,16 @@ Update this file at the end of every stage.
 - [ ] Fresnel, rim light, planar reflections, caustics, transmission, volumetrics, AA, grading, motion blur
 
 ### 5. Road surface
-- [ ] Branching cracks, fracture networks, secondary cracks, aggregate, broken edges, patches, mud, stains, tyre marks
-- [ ] Normal, roughness, cavity AO, height, parallax occlusion, displaced geometry, wetness
+- [x] Branching cracks, fracture networks, secondary cracks, aggregate, broken edges, patches, mud, stains, tyre marks
+- [x] Normal, roughness, cavity AO, height, parallax occlusion, displaced geometry, wetness
 
 ### 6. Puddles
-- [ ] Organic lane-wide and small puddles, damp edges, planar reflections, Fresnel, animated normals, ripples
-- [ ] Depth colour, absorption, refraction, caustics, smooth wet/dry transitions
+- [x] Organic lane-wide and small puddles, damp edges, planar reflections, Fresnel, animated normals, ripples
+- [x] Depth colour, absorption, refraction, caustics, smooth wet/dry transitions
 - [ ] Splashes, droplets, spray, mist, expanding ripples, scaled by speed and depth, sunset lit
 
 ### 7. Physical road damage
-- [ ] Potholes, raised patches, uneven sections, broken edges, ridges, launch bumps, collision matches visuals
+- [x] Potholes, raised patches, uneven sections, broken edges, ridges, launch bumps, collision matches visuals
 - [ ] Bounce, pitch, roll, compression/rebound, lost tyre contact, airtime, stable
 
 ### 8. Wetlands and rivers

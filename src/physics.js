@@ -4,6 +4,7 @@ const Physics=(()=>{
   const land=typeof module!=='undefined'?require('./terrain.js'):Terrain
   const flow=typeof module!=='undefined'?require('./traffic.js'):Traffic
   const roadData=typeof module!=='undefined'?require('./road.js'):Road
+  const broken=typeof module!=='undefined'?require('./damage.js'):Damage
   const {clamp:cap,centre:road,heading:direction,edge}=roadData
   const approach=(x,target,k)=>x+cap(target-x,-k,k)
   const relax=(x,target,h,seconds)=>x+(target-x)*(1-Math.exp(-h/seconds))
@@ -34,9 +35,9 @@ const Physics=(()=>{
     return d<0?1:d<.67?.73:.43
   }
   function ground(x,s,r){
-    const d=Math.abs(x-road(s,r.sky))-edge
-    if(d<=0)return -.009
-    if(d<.17)return -.009-d*.033/.17
+    const across=x-road(s,r.sky),d=Math.abs(across)-edge
+    if(d<=0)return -.009+broken.height(across,s,r)
+    if(d<.17)return -.009-d*.033/.17+broken.height(across,s,r)
     if(d<.44)return -.042-(d-.17)*.028/.27
     if(d>1.16&&!land.crossing(s,r))return land.sample(x,s,r)
     return -.07-.031*cap((d-.44)/.68,0,1)
