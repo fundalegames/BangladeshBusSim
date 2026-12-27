@@ -173,7 +173,8 @@ function pipeline(renderer,sun,outer){
     uniform float hasFar,steps,blend,skyPower,fogShadow;
     uniform vec3 sunlight,sunTint;
     uniform vec4 flareA,flareB,beam;
-    uniform vec3 flareColourA,flareColourB,beamDir;
+    uniform vec3 flareColourA,flareColourB,beamDir,lampTint;
+    uniform vec4 lamps[6];
     float lit(vec3 p){
       vec3 q=(nearSpace*vec4(p,1.)).xyz;
       vec2 a=abs(q.xy-.5);
@@ -217,6 +218,12 @@ function pipeline(renderer,sun,outer){
         float part=exp(-sigma*stepLength);
         light+=trans*(1.-part)*inside;
         trans*=part;
+      }
+      // Street lamps: exact integral of an inverse-square glow along the ray.
+      for(int i=0;i<6;i++){
+        vec3 o=lamps[i].xyz-eye;
+        float b=dot(o,ray),h=sqrt(max(.05,dot(o,o)-b*b)+.12);
+        light+=lampTint*lamps[i].w*(atan((min(dist,240.)-b)/h)+atan(b/h))/h*smogAt(lamps[i].xyz-vec3(0.,2.,0.),b).x*1.6;
       }
       vec4 now=vec4(light,trans);
       // Reproject a point at the mean scattering depth and blend with history.

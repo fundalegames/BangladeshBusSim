@@ -19,7 +19,7 @@ function awning(b,x,y,z,w,length,model){
   b.decal([left,y,z],[left,y-drop,end],[right,y-drop,end],[right,y,z],rect,0xffffff,'shops')
   const cut=[rect[0],rect[3]-37,rect[2],rect[3]]
   b.decal([left,y-drop,end],[left,y-drop-.165,end],[right,y-drop-.165,end],[right,y-drop,end],cut,0xffffff,'shops')
-  b.use('metal')
+  b.use('iron')
   for(const edge of [left+.056,right-.056]){
     b.bar([edge,y,z],[edge,y-drop,end],.027,0x484e4b,7)
     b.bar([edge,y-.707,z],[edge,y-drop,end-.173],.023,0x454941,7)
@@ -52,12 +52,12 @@ function teaStall(model){
   // Corrugated sheets and folded ridge flashing.
   for(const side of [-1,1]){
     b.use('sheet').box(0,3.458,side*1.189,6.52,.091,2.64,roof,0,side*.349)
-    b.use('metal').box(0,3.023,side*2.42,6.52,.118,.08,0x615b50)
+    b.use('iron').box(0,3.023,side*2.42,6.52,.118,.08,0x615b50)
   }
   b.bar([-3.307,3.924,0],[3.307,3.924,0],.086,0x9f9481,10)
   if(model===1||model===4){
     b.use('sheet').bar([1.704,1.421,-.891],[1.704,4.016,-.891],.135,0x564338,14)
-    b.use('metal').disc(1.704,3.977,-.891,.177,.118,0x5a564f,1,14)
+    b.use('iron').disc(1.704,3.977,-.891,.177,.118,0x5a564f,1,14)
   }
   b.use('plastic').bevel(0,2.909,2.556,5.642,.992,.102,.039,bar)
   storefront(b,0,2.905,2.624,5.561,.921,'shop'+model)
@@ -65,7 +65,7 @@ function teaStall(model){
   // Tea tins, stepped rims, trays and baskets of mangoes and limes.
   for(let i=0;i<5;i++){
     const x=-2.632+i*.268,h=1.591+rand()*.153
-    b.use('metal').rings(x,0,1.257,[[1.281,.092],[1.32,.115],[h,.115],[h+.034,.089],[h+.034,0]],light,10)
+    b.use('iron').rings(x,0,1.257,[[1.281,.092],[1.32,.115],[h,.115],[h+.034,.089],[h+.034,0]],light,10)
     b.use('plastic').disc(x,h+.061,1.257,.104,.069,i%2?0x9b3221:0x24504e,1,10)
     b.disc(x,h-.179,1.257,.119,.105,i%3?0xc14423:0xf2b33c,1,10)
   }
@@ -112,7 +112,7 @@ function shopHouse(model){
         b.use('plastic').box(x-1.285+k*.65,1.399,3.457,.574,.194+rand()*.199,.48,tinColours[(k+model)%6])
       }
     }
-    b.use('metal').box(x,2.892,4.027,3.477,.922,.154,metal)
+    b.use('iron').box(x,2.892,4.027,3.477,.922,.154,metal)
     storefront(b,x,2.89,4.107,3.416,.873,'shop'+(3*model+i)%12)
     if((model+i)%3!==1)awning(b,x,2.461,4.061,3.471,.96,(i+model)%4)
   }
@@ -145,7 +145,7 @@ function shopHouse(model){
       b.box(x,base+.69,3.341,2.469,.14,.427,0xbdb096)
     }
     if(!raw||floor%2===0){
-      b.use('metal').box(0,base+1.062,4.12,10.94,.059,.085,bar)
+      b.use('iron').box(0,base+1.062,4.12,10.94,.059,.085,bar)
       b.box(0,base+.279,4.12,10.92,.091,.089,metal)
       for(let j=-28;j<=28;j++)b.box(j*.192,base+.658,4.12,.028,.852,.036,bar)
       for(const k of [-1,1])b.box(k*5.416,base+.614,3.661,.1,.97,1.021,bar)
@@ -175,7 +175,7 @@ function shopHouse(model){
   if(raw){
     for(const x of [-5.294,-1.782,1.782,5.294])for(const z of [-4,3.69]){
       b.box(x,roof+.419,z,.329,.887,.329,0xb5a486)
-      for(const k of [-1,1])b.use('metal').bar([x+k*.083,roof+.83,z],[x+k*.109,roof+1.391+rand()*.52,z],.016,0x794d37,5)
+      for(const k of [-1,1])b.use('iron').bar([x+k*.083,roof+.83,z],[x+k*.109,roof+1.391+rand()*.52,z],.016,0x794d37,5)
     }
   }else{
     b.use('brick').box(-2.201,roof+1.284,-2.73,4.068,2.5,2.875,0xc69f88)
@@ -193,7 +193,7 @@ function shopApron(b,model,rand){
   const x=side*(2.482+rand())
   if(model%3!==1){
     for(const k of [-1,1]){
-      b.use('metal').bar([x+k*.658,-.16,z-.216],[x+k*.658,.879,z-.146],.036,bar,8)
+      b.use('iron').bar([x+k*.658,-.16,z-.216],[x+k*.658,.879,z-.146],.036,bar,8)
       b.bar([x+k*.658,-.16,z+.216],[x+k*.658,.879,z+.146],.036,bar,8)
       b.bar([x+k*.658,.148,z-.162],[x+k*.658,.148,z+.162],.032,bar,7)
     }
@@ -209,7 +209,7 @@ function shopApron(b,model,rand){
         b.oval(c+.155*n,1.216,z+.156,.104,.107,.119,hue,8)
       }
     }
-    b.use('metal').bar([x,.114,z-.381],[x,2.995,z-.381],.034,bar,9)
+    b.use('iron').bar([x,.114,z-.381],[x,2.995,z-.381],.034,bar,9)
     // Jointed umbrella ribs. Shallow scallops sag between adjacent stays.
     const p=(a,r,h)=>[x+Math.cos(a)*r,h,z-.381+Math.sin(a)*r]
     for(let j=0;j<10;j++){
@@ -221,7 +221,7 @@ function shopApron(b,model,rand){
         b.tri(p(t,0,2.867),p(t,.723,2.649),p(t+Math.PI/10,.723,2.649),colour)
         b.quad(p(t,.723,2.649),edge(t),edge(t+Math.PI/10),p(t+Math.PI/10,.723,2.649),colour)
       }
-      b.use('metal').bar(p(a,.01,2.794),p(a,1.212,2.27),.013,bar,5)
+      b.use('iron').bar(p(a,.01,2.794),p(a,1.212,2.27),.013,bar,5)
     }
   }else{
     b.use('timber').box(x,.379,z,2.727,.092,.473,wood)
@@ -233,7 +233,7 @@ function shopApron(b,model,rand){
   }
   const px=-side*3.611
   for(const k of [-1,1]){
-    b.use('metal').bar([px+k*.553,-.086,z-.307],[px+k*.553,1.337,z-.104],.028,bar,7)
+    b.use('iron').bar([px+k*.553,-.086,z-.307],[px+k*.553,1.337,z-.104],.028,bar,7)
     b.bar([px+k*.553,-.126,z+.374],[px+k*.553,1.338,z-.104],.028,bar,7)
   }
   b.use('plastic').box(px,.936,z,1.174,.764,.059,bar)
@@ -244,7 +244,7 @@ function serviceUnits(b,model,roof){
   const wall=0xc2beb2,steel=0x6c655b,dark=0x424342
   for(const k of [-1,1]){
     const y=roof-.737
-    b.use('metal').box(k*5.693,y,.801,.608,.789,1.159,wall)
+    b.use('iron').box(k*5.693,y,.801,.608,.789,1.159,wall)
     b.disc(6.009*k,y,.912,.323,.052,dark,0,19)
     for(let i=-4;i<=4;i++){
       const r=Math.sqrt(.104-i*i*.00518)
@@ -255,7 +255,7 @@ function serviceUnits(b,model,roof){
     b.bar([k*5.611,y-.463,-.319],[k*5.607,.063,-.324],.046,0x988f81,7)
   }
   if(model%2!==0){
-    b.use('metal').bar([4.03,roof,-3.022],[4.03,roof+3.416,-3.022],.027,0x9d9587,7)
+    b.use('iron').bar([4.03,roof,-3.022],[4.03,roof+3.416,-3.022],.027,0x9d9587,7)
     for(let j=0;j<4;j++)b.bar([3.68,roof+2.801+j*.189,-3.022],[4.428,roof+2.806+j*.189,-3.022],.014,steel,5)
   }
 }

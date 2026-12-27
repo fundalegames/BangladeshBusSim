@@ -117,7 +117,7 @@ const Terrain=(()=>{
     function add(type,side,s,d,w,l,model=0,scale=1,turn=0){
       const x=centre(s,r.sky)+side*d,a=heading(s,r.sky)+turn
       const y=sample(x,s,r)
-      const broad=type==='block'||type==='stall'
+      const broad=['block','stall','shed','stack','wall'].includes(type)
       if((broad||type==='tree'||type==='palm'||type==='banana')&&
          (basin(x,s,r)>.1||broad&&[-7,7].some(k=>basin(x+k,s,r)>.1||basin(x,s+k,r)>.1)))return
       list.push({type,side,model,scale,y,cx:x,cs:s,heading:a,w:w*scale,l:l*scale,
@@ -185,6 +185,44 @@ const Terrain=(()=>{
     for(let s=from+11;s<to;s+=28){
       if(spans(s,r.bridges)>0)add('pole',1,s,10.211,.136,.136,Math.floor(rand()*6))
     }
+    // Compound walls, tin sheds, haystacks, broken road barriers and market
+    // lamps. They use their own seed, so the planting above never moves.
+    const spare=seed(index*1307+r.sky*431+9)
+    const clear=(side,s,d,room)=>{
+      const x=centre(s,r.sky)+side*d
+      return list.every(o=>Math.hypot(o.cs-s,o.cx-x)>room+Math.max(o.w,o.l))
+    }
+    for(const side of [-1,1]){
+      const at=from+6+spare()*18,pick=spare(),count=4+Math.floor(spare()*6),style=Math.floor(spare()*12)
+      const usable=(s,d)=>s>95&&s<r.length-20&&town(s,r)<.1&&spans(s,r.bridges)>34&&!cutting(s,side,r)&&
+        basin(centre(s,r.sky)+side*d,s,r)<.02
+      if(pick<.34)for(let i=0;i<count;i++){
+        const s=at+i*3.04,gap=spare()
+        if(gap>.13&&s<to&&usable(s,19.6)&&clear(side,s,19.6,.5))
+          add('wall',side,s,19.6,.11,1.52,style+(gap<.24?100:0))
+      }else if(pick<.8){
+        for(let k=0;k<9;k++){
+          const s=from+4+(k*31+style*7)%76,d=16.8+spare()*8
+          if(!usable(s,d)||!clear(side,s,d,1.6))continue
+          add('shed',side,s,d,2.7,2.1,style%3,.9+spare()*.25,Math.PI*.5*side+spare()*.5-.25)
+          break
+        }
+      }
+      if(spare()<.55)for(let k=0;k<7;k++){
+        const s=from+3+spare()*78,d=15.5+spare()*10
+        if(!usable(s,d)||!clear(side,s,d,1.1))continue
+        add('stack',side,s,d,1.35,1.35,0,.8+spare()*.4)
+        break
+      }
+      const run=from+spare()*50,blocks=3+Math.floor(spare()*5)
+      if(spare()<.3)for(let i=0;i<blocks;i++){
+        const s=run+i*2.3,tilt=(spare()-.5)*.16
+        if(s<to&&s>150&&usable(s,9.4)&&!railAt(s,r)&&!r.signs.some(([p])=>Math.abs(p-s)<14)&&clear(side,s,9.4,.35))
+          add('barrier',side,s,9.4+spare()*.12,.19,1,Math.floor(spare()*4),1,tilt)
+      }
+    }
+    for(let s=from+25;s<to;s+=28)
+      if(town(s,r)>.45&&spans(s,r.bridges)>16&&clear(-1,s,10.2,.25))add('lamp',-1,s,10.2,.13,.13)
     for(const [s,which] of r.signs)if(s>=from&&s<to)add('sign',-1,s,10.64,.109,.109,which)
     if(r.length>=from&&r.length<to)for(const side of [-1,1])add('finish',side,r.length,8.94,.157,.188)
     // Stagger finishes within a block, even across the back row.

@@ -2,7 +2,7 @@
 // The physics site plan also locates the visible guardrails, uprights and
 // bridge parapets. Local roadside models face +Z before the bend is applied.
 function guardRail(){
-  const b=new Batch('metal')
+  const b=new Batch('iron')
   for(const z of [-2.87,0]){
     b.box(0,.269,z,.133,1.12,.156,0x9d9b8e)
     b.box(.021,.58,z,.199,.259,.216,0x7b807b)
@@ -26,24 +26,33 @@ function parapet(){
     b.box(0,1.168,z,.334,.176,.355,0xdad3ba)
   }
   for(const y of [.739,1.228])b.box(0,y,0,.218,.156,6.081,0xf8f2dc)
-  b.use('metal').bar([0,1.327,-3.047],[0,1.327,3.047],.051,0x777f82,10)
+  b.use('iron').bar([0,1.327,-3.047],[0,1.327,3.047],.051,0x777f82,10)
   return b
 }
 function streetLamp(){
-  const b=new Batch('metal')
+  const b=new Batch('iron')
   b.bar([0,0,0],[0,7.59,0],.118,0xb8b7b0,12,.063)
   b.bar([0,7.59,0],[.29,7.99,0],.063,0xb8b7b0,10,.058)
   b.bar([.29,7.99,0],[1.719,8.193,0],.058,0xb8b7b0,10,.042)
   b.bevel(1.691,8.177,0,.848,.133,.274,.052,0x596067)
-  b.use('glass').bevel(1.741,8.121,0,.651,.098,.236,.042,0xe2e1cf)
+  b.use('sodium').bevel(1.741,8.121,0,.651,.098,.236,.042,0xffa552)
   b.use('concrete').box(0,.286,0,.376,.711,.4,0xa9a592)
+  return b
+}
+// A lamp arm bolted to the electric pole, reaching over the carriageway.
+function lampArm(){
+  const b=new Batch('iron')
+  b.bar([-.08,6.9,0],[-1.72,7.42,0],.036,0x8f8d84,8)
+  b.bar([-.08,6.2,0],[-.95,7.17,0],.022,0x8f8d84,7)
+  b.bevel(-1.98,7.43,0,.66,.12,.25,.05,0x6a6c69)
+  b.use('sodium').bevel(-2.02,7.375,0,.5,.07,.2,.03,0xffa552)
   return b
 }
 function utility(){
   const b=new Batch('concrete')
   b.rings(0,0,0,[[-.72,.161],[.46,.155],[8.548,.092],[8.67,.087],[8.69,0]],0xaba99f,13)
   for(let i=0;i<5;i++)b.disc(0,.248+i*.218,0,.173-.002*i,.216,i%2?0xe3ce99:0x353937,1,12)
-  b.use('metal')
+  b.use('iron')
   for(const y of [6.238,8.191]){
     b.box(0,y,0,2.14,.108,.109,0x565e5c)
     for(const k of [-1,1]){
@@ -78,13 +87,13 @@ function powerLines(b,o,r){
   }
   if(o.model===0){
     const x=o.cx+.371
-    b.use('metal').disc(x,4.624+r0,-s,.296,1.008,0x8c948e,1,16)
+    b.use('iron').disc(x,4.624+r0,-s,.296,1.008,0x8c948e,1,16)
     for(let j=0;j<7;j++)b.disc(x,4.222+r0+j*.147,-s,.318,.043,0x656d6c,1,16)
     for(const k of [-1,1])b.bar([x,5.137+r0,-s+k*.159],[x+k*.43,6.41+r0,-s],.025,0x372e26,7)
   }
 }
 function board(o){
-  const b=new Batch('metal'),w=3.786,h=1.578
+  const b=new Batch('iron'),w=3.786,h=1.578
   b.bar([0,-.58,-.179],[0,3.997,-.179],.093,0xa9afa5,14)
   b.bevel(0,3.36,0,w+.094,h+.094,.134,.107,0x8d9990)
   for(const y of [2.842,3.819]){
@@ -99,21 +108,21 @@ function board(o){
   return m
 }
 function finishArch(root,s){
-  const b=new Batch('metal')
+  const b=new Batch('iron')
   for(const side of [-1,1]){
     const x=side*8.94
     b.use('concrete').box(x,.284,0,.712,.886,.771,0xb4ad97)
-    for(const z of [-.244,.244])b.use('metal').bar([x,.518,z],[x,7.467,z],.116,0xa2a699,13)
+    for(const z of [-.244,.244])b.use('iron').bar([x,.518,z],[x,7.467,z],.116,0xa2a699,13)
     b.bar([x,4.55,0],[x-side*1.52,6.066,0],.083,0x717d76,10)
     for(let j=0;j<7;j++)b.box(x,.788+j*.67,0,.11,.088,.526,0x6b766e)
   }
-  b.use('metal')
+  b.use('iron')
   for(const z of [-.242,.242])for(const y of [6.04,7.457])b.bar([-9.077,y,z],[9.077,y,z],.08,0xc5c4b1,12)
   for(let i=0;i<20;i++){
     b.bar([-8.944+.893*i,6.07,-.218],[-8.944+.893*(i+1),7.41,-.218],.052,0x9ba095,8)
     for(let j=0;j<2;j++)b.use('plastic').box(-8.51+.896*i,6.388+j*.718,.284,.9,.73,.098,(i+j)%2?0xf7f0da:0x1e2928)
   }
-  b.use('metal').bevel(0,6.738,.331,5.426,2.131,.17,.13,0x273f38)
+  b.use('iron').bevel(0,6.738,.331,5.426,2.131,.17,.13,0x273f38)
   storefront(b,0,6.74,.431,5.337,2.032,'finish')
   for(let i=0;i<34;i++)for(let j=0;j<2;j++){
     b.use('mark').quad([-7.65+i*.45,-.004,j*.45],[-7.2+i*.45,-.004,j*.45],
@@ -124,7 +133,7 @@ function finishArch(root,s){
   root.add(arch)
 }
 function arrowBoard(k){
-  const b=new Batch('metal')
+  const b=new Batch('iron')
   b.bar([0,-.21,-.13],[0,2.158,-.13],.061,0x9c9c92,10)
   b.bevel(0,1.774,0,.96,1.147,.079,.068,0x4c4a42)
   b.use('mark').bevel(0,1.774,.043,.892,1.079,.025,.035,0xffc134)
@@ -132,7 +141,7 @@ function arrowBoard(k){
     const q=(x,y)=>[k*x,1.774+j*y,.061]
     b.quad(q(-.089,.445),q(-.364,.445),q(.044,0),q(.338,0),0x212018)
   }
-  for(const y of [1.34,2.208])b.use('metal').disc(k*.288,y,.065,.021,.014,0xc6ba9d,2,8)
+  for(const y of [1.34,2.208])b.use('iron').disc(k*.288,y,.065,.021,.014,0xc6ba9d,2,8)
   return b
 }
 function retainingWall(b,side,s,route){
@@ -151,23 +160,30 @@ function retainingWall(b,side,s,route){
   }
 }
 function infrastructure(root,index,route,objects){
-  const sections={guard:[],parapet:[],pole:[],lamp:[]}
-  const b=new Batch('metal')
+  const sections={guard:[],parapet:[],pole:[],lamp:[],arm:[]}
+  const b=new Batch('iron')
   for(const o of objects){
     if(o.type==='chevron')
       copies(root,template('arrow'+o.side,()=>arrowBoard(-o.side)),[[o.cx,o.y,-o.cs,-o.heading-o.side*.18]])
     if(o.type==='sign')root.add(board(o))
     if(o.type==='pole')powerLines(b,o,route)
+    if(o.type==='pole'&&Terrain.town(o.cs,route)>.45){
+      sections.arm.push([o.cx,o.y,-o.cs])
+      addLamp(root,o.cx-2.02,o.y+7.2,-o.cs,13)
+    }
+    if(o.type==='lamp')addLamp(root,o.cx+1.74,o.y+7.95,-o.cs,13)
     if(!sections[o.type])continue
     const pole=o.type==='pole'
     const length=o.type==='guard'||o.type==='parapet'?o.l/3.02:1
     sections[o.type].push([o.cx,pole?o.y:0,-o.cs,pole?0:-o.heading,length])
-    if(o.type==='parapet'&&o.side===-1&&o.cs%42===3)
+    if(o.type==='parapet'&&o.side===-1&&o.cs%42===3){
       sections.lamp.push([o.cx-.23,0,-o.cs,-o.heading])
+      addLamp(root,o.cx+1.51,7.95,-o.cs,13)
+    }
   }
   const from=index*84,to=from+84
   if(route.length>=from&&route.length<to)finishArch(root,route.length)
-  for(const [name,build] of Object.entries({guard:guardRail,parapet,pole:utility,lamp:streetLamp})){
+  for(const [name,build] of Object.entries({guard:guardRail,parapet,pole:utility,lamp:streetLamp,arm:lampArm})){
     if(sections[name].length)copies(root,template(name,build),sections[name])
   }
   if(route.cuts)for(const side of [-1,1])for(let s=from;s<to;s+=3)retainingWall(b,side,s,route)
@@ -179,7 +195,7 @@ function infrastructure(root,index,route,objects){
       Math.floor(s/3)%2?0xd7ceaf:0x4a4840,0,0,a)
     b.use('concrete').box(...point(s,d+.544*side,-.034),.84,.173,3.083,0xb9aa95,0,0,a)
     if(Math.floor(s/3)%3!==0)continue
-    b.use('metal').box(...point(s,d+.566*side,.057),.48,.023,.636,0x383937,0,0,a)
+    b.use('iron').box(...point(s,d+.566*side,.057),.48,.023,.636,0x383937,0,0,a)
     for(let i=-3;i<=3;i++)b.box(...point(s+i*.081,d+.566*side,.076),.44,.022,.028,0x666861,0,0,a)
   }
   root.add(b.build())

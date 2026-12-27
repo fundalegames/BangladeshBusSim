@@ -83,6 +83,9 @@ const pastureGL=`
   float groundY=cameraPosition.y-inverseTransformDirection(normalize(vViewPosition),viewMatrix).y*length(vViewPosition);
   float bank=(1.-smoothstep(-1.04,-.62,groundY+.22*hay.r+.12*blade.g))*smoothstep(12.2,13.2,distAcross);
   green=mix(green,vec3(.075,.05,.03)*(.55+blade.r+.8*hay.g),bank*.9);
+  // Rainwater stands in stretches of the drain at the foot of the verge.
+  float drain=(1.-smoothstep(.2,.52,abs(distAcross-10.32)+.5*hay.r))*smoothstep(-.06,.05,zone.x+.4*zone.b)*(1.-smoothstep(.2,.5,vColor.g));
+  green=mix(green,vec3(.034,.03,.022),drain*.9);
   diffuseColor.rgb*=green*(.55+.45*cavity);
   float roughnessFactor=clamp(.947-.13*path-.52*water+.19*hay.r,.316,1.);
   float metalnessFactor=0.;
@@ -91,6 +94,7 @@ const pastureGL=`
   // Paddies flooded for planting are flat enough to hold the sky.
   roughnessFactor=mix(roughnessFactor,.13,irrigation*farm*(1.-ridge)*(.55+.45*smoothstep(.2,.7,1.-rows*lineFade)));
   roughnessFactor=mix(roughnessFactor,.34,bank*.85);
+  roughnessFactor=mix(roughnessFactor,.07,drain);
 `
 function pastureShader(src){
   return 'uniform sampler2D siteMap,roadside;uniform vec3 grassTone;\n'+src

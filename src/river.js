@@ -62,14 +62,14 @@ function pylon(){
       prior=next
     }
     b.bevel(...axis(31.48),1.49,.34,1.98,.133,shell)
-    b.use('metal').disc(...axis(31.55),.113,1.618,0x888782,1,16)
+    b.use('iron').disc(...axis(31.55),.113,1.618,0x888782,1,16)
     b.use('red').disc(...axis(32.554),.169,.364,0xf1491e,1,16)
     for(const face of [-1,1])for(let j=0;j<10;j++){
       const y=15.48+1.292*j
       const top=[axis(y)[0],y,face*.873],foot=[k*8.828,.262,face*(14.5+j*7.318)]
       const near=(a,c,d)=>a.map((v,i)=>v+(c[i]-v)*d)
       b.use('plastic').bar(top,foot,.076,0xf6dfaf,10)
-      b.use('metal').bar(foot,near(foot,top,.044),.18,0x25858a,12,.11)
+      b.use('iron').bar(foot,near(foot,top,.044),.18,0x25858a,12,.11)
       b.bar(top,near(top,foot,.042),.15,0x2a5859,12,.108)
       b.use('concrete').bevel(k*8.791,.083,foot[2],.51,.596,1.157,.088,0xc4b99f)
     }
@@ -92,7 +92,7 @@ function bridge(root,index,r){
       b.quad(p(s,7.8,-.681),p(s,7.8,-1.239),p(s+3,7.8,-1.239),p(s+3,7.8,-.681),0x979683)
     }
     if(s%28===0||s%42===0){
-      b.use('metal').box(...point(s,0,-.012),16.4,.024,.071,0x4b4744,0,0,yaw(s))
+      b.use('iron').box(...point(s,0,-.012),16.4,.024,.071,0x4b4744,0,0,yaw(s))
       b.use('concrete')
     }
   }

@@ -77,7 +77,7 @@ function copies(parent,batch,instances,detail=false,lod=''){
 // A town tile contains many different storefronts. Merge one-off parts into
 // common material buffers, keeping the metre UVs and normals of the templates.
 function streetscape(parent,sites){
-  const groups=new Map()
+  const placed=[]
   for(const o of sites){
     if(o.type!=='block'&&o.type!=='stall')continue
     const set=template(o.type+o.model,()=>o.type==='stall'?teaStall(o.model):shopHouse(o.model))
@@ -88,7 +88,25 @@ function streetscape(parent,sites){
                -o.cs-dx*Math.sin(angle)+dz*Math.cos(angle))
     }
     const tint=.84+.26*Terrain.noise(o.cx*.322,o.cs*.299)
-    const transform={x:o.cx,y:o.y,z:-o.cs,c:Math.cos(angle),s:Math.sin(angle),k:o.scale,tint}
+    placed.push([set,{x:o.cx,y:o.y,z:-o.cs,c:Math.cos(angle),s:Math.sin(angle),k:o.scale,tint}])
+    if(o.type==='block'&&o.model!==1)addLamp(parent,o.cx+5.9*o.scale*Math.sin(angle),o.y+2.1*o.scale,-o.cs+5.9*o.scale*Math.cos(angle),2.6)
+    if(o.type==='stall')addLamp(parent,o.cx+2.9*o.scale*Math.sin(angle),o.y+2.35*o.scale,-o.cs+2.9*o.scale*Math.cos(angle),2.2)
+  }
+  merge(parent,placed,'buildings')
+}
+function addLamp(parent,x,y,z,power){
+  (parent.userData.lamps=parent.userData.lamps||[]).push([x,y,z,power])
+}
+// One stable choice per window: is anything on, how bright and what colour.
+function glowFor(x,z,quad,v){
+  const hash=n=>{const h=Math.sin(x*12.9898+z*78.233+quad*37.719+n*4.1414)*43758.5453;return h-Math.floor(h)}
+  const row=(1-v)*2048,on=hash(1),warm=hash(2)<.72?.75+.25*hash(3):.1*hash(3)
+  const odds=row<657?0:row<1055?.42:row<1449?.86:row<1780?.4:0
+  return on<odds?[(row<1055?.55:row<1449?.8:.75)*(.55+.75*hash(4)),warm]:[0,0]
+}
+function merge(parent,placed,name){
+  const groups=new Map()
+  for(const [set,transform] of placed){
     for(const part of set.children){
       const mat=part.material
       if(!groups.has(mat))groups.set(mat,{count:0,sources:[]})
@@ -99,7 +117,7 @@ function streetscape(parent,sites){
   }
   for(const [mat,{count,sources}] of groups){
     const p=new Float32Array(3*count),n=new Float32Array(3*count),rgb=new Float32Array(3*count)
-    const uv=new Float32Array(2*count)
+    const uv=new Float32Array(2*count),glow=mat.name==='shops'?new Float32Array(2*count):null
     let offset=0
     for(const [src,{x,y,z,c,s,k,tint}] of sources){
       const pos=src.position.array,norm=src.normal.array,col=src.color.array
@@ -114,15 +132,21 @@ function streetscape(parent,sites){
         n[j+2]=-s*norm[i]+c*norm[i+2]
         for(let h=i;h<=i+2;h++)rgb[offset+h]=col[h]*tint
       }
+      // Decals are quads of six vertices. The middle of the uv picks the row.
+      if(glow)for(let q=0;q<pos.length/18;q++){
+        const st=src.uv.array,value=glowFor(x,z,q,(st[12*q+1]+st[12*q+3])*.5)
+        for(let v=0;v<6;v++)glow.set(value,(offset/3+6*q+v)*2)
+      }
       offset+=pos.length
     }
     const geo=new T.BufferGeometry()
     for(const [attr,array,stride] of [['position',p,3],['normal',n,3],['color',rgb,3],['uv',uv,2]])
       geo.addAttribute(attr,new T.BufferAttribute(array,stride))
+    if(glow)geo.addAttribute('glow',new T.BufferAttribute(glow,2))
     geo.addAttribute('uv2',geo.attributes.uv)
     const mesh=new T.Mesh(geo,mat)
-    mesh.name='buildings'
-    mesh.receiveShadow=true;mesh.castShadow=mat.name!=='shops'
+    mesh.name=name
+    mesh.receiveShadow=true;mesh.castShadow=mat.name!=='shops'&&name!=='detail'
     parent.add(mesh)
   }
 }

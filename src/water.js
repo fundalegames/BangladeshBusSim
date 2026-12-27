@@ -150,7 +150,7 @@ function millStack(model){
   for(let i=1;i<=14;i++)rings.push([1.2+(h-1.2)*i/14,1.75-.85*i/14])
   rings.push([h+.02,1.12],[h+.7,1.14],[h+.72,.7],[h+.3,0])
   b.rings(0,0,0,rings,tone,18)
-  b.use('metal')
+  b.use('iron')
   for(const y of [h*.42,h*.7,h*.93]){
     const r=1.86-.85*y/h
     b.disc(0,y,0,r+.07,.22,0x4a4541,1,18)
@@ -164,7 +164,7 @@ function millStack(model){
   for(const k of [-1,1])b.box(k*9.5,3.2,7.4,11.5,.12,5.2,0x7b6455,0,k*.13)
   b.use('concrete')
   for(const k of [-1,1])for(let j=0;j<4;j++)b.box(k*9.5+(j%2?5:-5),1.2,j<2?5.2:9.6,.22,4.2,.22,0x8c8375)
-  b.use('lamp')
+  b.use('sodium')
   for(let j=0;j<3;j++)b.bevel(-6+j*6,3.1,4.62,.62,.42,.12,.03,0xffc36a)
   return b
 }

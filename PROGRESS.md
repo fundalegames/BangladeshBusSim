@@ -55,12 +55,12 @@ Update this file at the end of every stage.
 - [x] Water: planar, Fresnel, multi-layer normals, waves, absorption, refraction, sediment, caustics, foam, soft edges, highlights
 
 ### 9. Environment and vegetation
-- [ ] Trees, banana, palms, grass, shrubs, rice, barriers, poles and cables, signs, shops, corrugated metal, walls, ditches, debris
-- [ ] Clustering, wind, transmission, backlight, LOD, instancing
+- [x] Trees, banana, palms, grass, shrubs, rice, barriers, poles and cables, signs, shops, corrugated metal, walls, ditches, debris
+- [x] Clustering, wind, transmission, backlight, LOD, instancing
 
 ### 10. Building materials
-- [ ] Concrete, brick, rusted metal, plaster, wood, glass, mud, gravel · weathering, dirt, stains, moss, peeling, rust, wetness
-- [ ] Anti-repetition mapping, sunset reflections, emissive shops/windows/lamps with bloom and scattering
+- [x] Concrete, brick, rusted metal, plaster, wood, glass, mud, gravel · weathering, dirt, stains, moss, peeling, rust, wetness
+- [x] Anti-repetition mapping, sunset reflections, emissive shops/windows/lamps with bloom and scattering
 
 ### 11. Bus
 - [ ] Paint, normals, roughness, mud, scratches, metal, windows, Fresnel, AO, tyres, contact shadow, rim light, lights
@@ -84,7 +84,7 @@ Update this file at the end of every stage.
 - [x] Spring chase, inertia, dynamic FOV, suspension motion, shake, airtime, collision recovery, avoidance
 
 ### 17. Procedural variation
-- [ ] Value/gradient, Worley, FBM, domain warp, seeded, applied to every listed system
+- [x] Value/gradient, Worley, FBM, domain warp, seeded, applied to every listed system
 
 ### 18. Performance
 - [ ] Low / Medium / High / Ultra / Cinematic, instancing, culling, LOD, pooling, half-resolution volumetrics, temporal accumulation, adaptive scale, measured timings

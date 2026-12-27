@@ -10,16 +10,30 @@ function chunk(index,route){
   carriageway(root,from,from+84,route)
   delta(root,index,route,objects)
   woodland(root,index,route,objects,height)
-  const footprints=objects.filter(o=>o.type==='block'||o.type==='stall')
+  const footprints=objects.filter(o=>['block','stall','shed','stack','wall'].includes(o.type))
   meadow(root,index,route,height,footprints)
   rice(root,index,route,height,footprints)
   streetscape(root,objects)
+  roadside(root,index,route,objects,height)
   infrastructure(root,index,route,objects)
   bridge(root,index,route)
   waterSheet(root,index,route,Terrain.table,12)
   marsh(root,index,route)
   industry(root,index,route)
   return root
+}
+// Feed the six nearest lamps to the shaders. Each fades out as it reaches
+// the distance of the seventh, so the set can change without a visible step.
+function lightLamps(chunks,pose){
+  const near=[],x=pose.position.x,z=pose.position.z-16
+  for(const m of chunks.values())for(const lamp of m.userData.lamps||[])near.push([Math.hypot(lamp[0]-x,lamp[2]-z)*(lamp[3]<5?1.5:1),lamp])
+  near.sort((a,b)=>a[0]-b[0])
+  const limit=Math.min(near[6]?near[6][0]:Infinity,95)
+  atmosphere.lamps.value.forEach((v,i)=>{
+    if(!near[i])return v.set(0,-99,0,0)
+    const [d,[a,b,c,power]]=near[i]
+    v.set(a,b,c,power*clamp((limit-d)/14,0,1))
+  })
 }
 function createView(){
   const canvas=document.createElement('canvas'),gl=openContext(canvas)
@@ -152,6 +166,7 @@ function createView(){
     }else{
       rig.update(camera,g,pose,view,snap)
     }
+    lightLamps(chunks,pose)
     waterY=Terrain.spans(s,route.bridges)<124?-4.6:-.009
     reflect(camera,pose,cab,chunks,t,switching||changed)
     camera.updateMatrixWorld(true)

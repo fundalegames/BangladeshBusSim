@@ -11,6 +11,8 @@ const atmosphere={
   // impact sparks. The beam is the pair of headlights as the fog sees it.
   flareA:{value:new T.Vector4()},flareColourA:{value:new T.Vector3(.12,.42,1)},
   flareB:{value:new T.Vector4()},flareColourB:{value:new T.Vector3(1,.55,.2)},
+  // The six nearest street lamps and shop bulbs, chosen in world.js.
+  lamps:{value:Array.from({length:6},()=>new T.Vector4())},lampTint:{value:new T.Vector3(1,.56,.22)},
   beam:{value:new T.Vector4()},beamDir:{value:new T.Vector3(0,0,-1)},
   capture:{value:0},localSky:{value:null},skyMix:{value:0},
   wetness:{value:0},rain:{value:0},rings:{value:Array.from({length:6},()=>new T.Vector4())},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()},mirrorY:{value:-.009}
@@ -90,6 +92,13 @@ const sunlightCode=`
     directLight.color=flareColourA*flareA.w/(.6+r2*.21);
     RE_Direct(directLight,geometry,material,reflectedLight);
   }
+  if(level>.5&&capture<.5)for(int i=0;i<6;i++){
+    vec4 lamp=lamps[i];
+    if(lamp.w<.002)continue;
+    vec3 to=(viewMatrix*vec4(lamp.xyz,1.)).xyz+vViewPosition;
+    float r2=dot(to,to);
+    reflectedLight.directDiffuse+=lampTint*material.diffuseColor*lamp.w*max(0.,dot(geometry.normal,to)/sqrt(r2))/(1.+r2*.075);
+  }
   if(flareB.w>.002){
     vec3 to=(viewMatrix*vec4(flareB.xyz,1.)).xyz+vViewPosition;
     float r2=dot(to,to);
@@ -161,6 +170,24 @@ const vehicleContact=`
       reflectedLight.directDiffuse*=1.-.39*tyreShade;
     }
   }`
+// Shop fronts by atlas row: signs are lit from behind, stocked shelves by a
+// tube above them, and barred windows by whatever is on in the room.
+const shopLight=`
+  if(vGlow.x>.001){
+    vec2 cell=vec2(vUv.x,1.-vUv.y)*2048.;
+    vec3 lampHue=mix(vec3(.72,.9,1.),vec3(1.,.44,.12),vGlow.y),own=diffuseColor.rgb;
+    if(cell.y<1055.)outgoingLight+=own*lampHue*vGlow.x*1.5;
+    else if(cell.y<1449.){
+      float shelf=1.-(cell.y-1062.)/383.;
+      outgoingLight+=(own+.012)*lampHue*vGlow.x*(1.2+3.4*shelf*shelf);
+    }else{
+      vec2 pane=vec2(fract((cell.x-4.)/341.)*1.036,(cell.y-1453.)/322.);
+      vec2 e=min(pane,1.-pane);
+      float room=smoothstep(.055,.075,min(e.x,e.y))*smoothstep(.006,.022,dot(own,vec3(.34)));
+      outgoingLight+=lampHue*vGlow.x*room*(.24+6.*own)*(1.25-.75*pane.y);
+    }
+  }
+`
 const finishLight=`
 vec3 rayDir=inverseTransformDirection(-geometry.viewDir,viewMatrix);
 float dist=length(vViewPosition);
@@ -194,6 +221,9 @@ float fresnel=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),4.);
 #ifdef PAVEMENT
   ${pavingReflection}
 #endif
+#ifdef LIT
+  ${shopLight}
+#endif
 #ifdef BRANCH
   outgoingLight*=3.2;
 #endif
@@ -204,39 +234,113 @@ float fresnel=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),4.);
   }
 #endif
 `
+// Age static surfaces from volume noise in world space, so nothing stretches
+// and no two buildings share a stain. The masks also raise the relief below.
+const weathering=`
+  vec3 wp=exposurePos;
+  vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix)*(gl_FrontFacing?1.:-1.);
+  vec4 n0=texture(noise3,wp*.047),n1=texture(noise3,wp*.29+.31),n2=texture(noise3,wp*1.63);
+  float run=texture(noise3,vec3(wp.x*.83,wp.y*.045,wp.z*.83)).b;
+  float upward=smoothstep(.45,.92,wn.y);
+  float rising=1.-smoothstep(-.1,1.75,wp.y+1.9*(n1.b-.5));
+  float runoff=1.-smoothstep(.06,1.3,mod(3.341-wp.y,3.077));
+  float dirt=clamp(rising*(.35+.8*n1.g)+runoff*smoothstep(.45,.6,run)*.85+smoothstep(.54,.68,run)*.5+upward*.4,0.,1.);
+  float moss=smoothstep(.53,.66,n0.b*.55+n1.r*.33+.12*rising+.07*upward+.1*runoff*smoothstep(.46,.56,run));
+  float relief=0.;
+  #if defined(AGED_PLASTER) || defined(AGED_CONCRETE)
+    // Hairline cracks follow a noise contour in the tired areas only.
+    float line=1.-smoothstep(.0,.0045,abs(texture(noise3,wp*.41+n2.rgb*.018).b-.5));
+    line*=smoothstep(.45,.58,n0.g*.5+n1.b*.5);
+    diffuseColor.rgb*=1.-.62*line;relief-=line*.8;
+  #endif
+  #ifdef AGED_PLASTER
+    // Paint and render fall away to brick, leaving a pale, lifted rim.
+    float field=n1.b*.62+n2.b*.21+n0.g*.2+.055*rising+.045*runoff;
+    float peel=smoothstep(.553,.566,field),lip=smoothstep(.525,.553,field)*(1.-peel);
+    float along=abs(wn.x)>abs(wn.z)?wp.z:wp.x,row=wp.y/.083;
+    vec2 course=vec2(fract(along/.25+.5*mod(floor(row),2.)),fract(row));
+    float joint=smoothstep(.0,.05,course.x)*smoothstep(1.,.95,course.x)*smoothstep(.0,.13,course.y)*smoothstep(1.,.87,course.y);
+    joint=mix(joint,.8,smoothstep(12.,30.,length(vViewPosition)));
+    vec3 under=mix(vec3(.21,.185,.155),mix(vec3(.24,.105,.06),vec3(.33,.15,.085),n2.r),joint);
+    under=mix(vec3(.25,.225,.19)*(.7+.6*n2.g),under,smoothstep(.58,.61,field+.06*(n2.r-.5)));
+    diffuseColor.rgb=mix(diffuseColor.rgb*(1.+.22*lip),under,peel);
+    roughnessFactor=mix(roughnessFactor,.93,peel);
+    relief+=.55*lip-peel*(.7+.4*(1.-joint));
+  #endif
+  #ifdef AGED_CONCRETE
+    float spall=smoothstep(.6,.64,n1.b*.6+n2.g*.3+.1*rising);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.135)*(.6+.9*n2.r),spall*.75);
+    relief-=spall*(.5+n2.g);
+  #endif
+  #if defined(AGED_SHEET) || defined(AGED_IRON)
+    float eaten=n1.r*.42+run*.42+n2.g*.22+.12*rising;
+    #ifdef AGED_SHEET
+      float rust=smoothstep(.45,.6,eaten);
+    #else
+      float rust=smoothstep(.545,.66,eaten)*.9;
+    #endif
+    vec3 scale=mix(vec3(.27,.092,.028),vec3(.085,.032,.02),smoothstep(.35,.65,n2.r));
+    diffuseColor.rgb=mix(diffuseColor.rgb,scale,rust*.92);
+    roughnessFactor=mix(roughnessFactor,.88,rust);
+    metalnessFactor*=1.-.85*rust;
+    relief+=rust*(n2.g-.3);
+  #endif
+  #ifdef AGED_TIMBER
+    float bleached=smoothstep(.4,.62,n1.b);
+    float grey=dot(diffuseColor.rgb,vec3(.3,.55,.15));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.05,1.,.9)*grey,bleached*.6);
+  #endif
+  #if defined(AGED_SHEET) || defined(AGED_IRON)
+    moss*=.35;
+  #endif
+  diffuseColor.rgb*=(.86+.32*n0.r)*mix(vec3(1.),vec3(.42,.355,.285),dirt*.78);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.068,.02)*(.45+1.3*n2.g),moss*.86);
+  relief+=moss*n2.g*.7;
+  roughnessFactor=mix(roughnessFactor,.96,max(moss,dirt*.4));
+  // Damp climbs from the ground and stands on ledges.
+  float damp=clamp(max(rising*1.1,upward*.8)*smoothstep(.36,.56,n1.b+.12*wetness)+runoff*moss*.5,0.,1.)*(.55+.45*wetness);
+  diffuseColor.rgb*=1.-.36*damp;
+  roughnessFactor=clamp(mix(roughnessFactor,.27,damp*(1.-.6*moss)),.12,1.);
+`
+const weatherRelief=`
+  float reliefFade=1.-smoothstep(12.,42.,length(vViewPosition));
+  if(reliefFade>0.&&capture<.5){
+    vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
+    float det=dot(sx,r1);
+    vec2 dh=vec2(dFdx(relief),dFdy(relief))*.011*reliefFade;
+    normal=normalize(abs(det)*normal-sign(det)*(dh.x*r1+dh.y*r2));
+  }
+`
 function shadeWorld(shader,kind,defines){
   Object.assign(shader.uniforms,atmosphere)
   const chunks=T.ShaderChunk
-  if(defines.WEATHERED||defines.VINYL){
+  if(defines.LIT){
+    // Written per window by merge() in instances.js: strength and warmth.
+    shader.vertexShader='attribute vec2 glow;varying vec2 vGlow;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n vGlow=glow;')
+    shader.fragmentShader='varying vec2 vGlow;\n'+shader.fragmentShader
+  }
+  if(defines.WEATHERED){
     const vary='varying vec3 exposurePos;\n'
     shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
-      #ifdef WEATHERED
-        exposurePos=(modelMatrix*vec4(transformed,1.)).xyz;
-      #else
-        exposurePos=position;
-      #endif
+      exposurePos=(modelMatrix*vec4(transformed,1.)).xyz;
       #include <project_vertex>`)
+    shader.fragmentShader=vary+'uniform highp sampler3D noise3;uniform float wetness;\n'+shader.fragmentShader
+      .replace('#include <normal_fragment_begin>',weathering+'\n#include <normal_fragment_begin>')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+weatherRelief)
+  }
+  if(defines.VINYL){
+    const vary='varying vec3 exposurePos;\n'
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>','exposurePos=position;\n#include <project_vertex>')
     shader.fragmentShader=vary+shader.fragmentShader.replace('#include <normal_fragment_begin>',`
       float y=exposurePos.y;
       float widthAlong=exposurePos.x+.81*exposurePos.z;
-      vec2 streakUV=vec2(widthAlong*.213,y*.017);
-      float streak=texture2D(roughnessMap,streakUV).g;
+      float streak=texture2D(roughnessMap,vec2(widthAlong*.213,y*.017)).g;
       float grit=texture2D(roughnessMap,vUv*3.49).g;
-      #ifdef WEATHERED
-        float rising=1.-smoothstep(.23,2.05,y+1.12*(grit-.6));
-        float runoff=1.-smoothstep(.08,.96,mod(3.341-y,3.077));
-        vec3 rust=vec3(.56,.45,.32);
-        float leak=clamp(.23+2.91*(streak-.74)+.5*(grit-.56),0.,1.);
-        float stain=clamp(rising*(.63+leak*.29)+runoff*(.096+leak*.69)+leak*.24,0.,.94);
-        diffuseColor.rgb*=mix(vec3(1.088),rust,stain);
-        roughnessFactor=clamp(roughnessFactor+.12*stain,.17,1.);
-      #endif
-      #ifdef VINYL
-        float spray=1.-smoothstep(.09,1.264,y+grit*.49-.24);
-        float age=spray*clamp(.22+.95*(streak-.37)+.77*(grit-.48),0.,.71);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.139,.09,.058),age);
-        roughnessFactor+=age*.42;
-      #endif
+      float spray=1.-smoothstep(.09,1.264,y+grit*.49-.24);
+      float age=spray*clamp(.22+.95*(streak-.37)+.77*(grit-.48),0.,.71);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.139,.09,.058),age);
+      roughnessFactor+=age*.42;
       #include <normal_fragment_begin>`)
   }
   shader.vertexShader='uniform vec2 normalOffset;uniform vec3 sunlight;\n'+shader.vertexShader
@@ -248,7 +352,8 @@ function shadeWorld(shader,kind,defines){
         uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHTS];
       #endif
       uniform vec4 flareA,flareB;
-      uniform vec3 flareColourA,flareColourB;
+      uniform vec3 flareColourA,flareColourB,lampTint;
+      uniform vec4 lamps[6];
       #ifdef PAVEMENT
         uniform float wetness;
         uniform sampler2D poolMap;
@@ -272,6 +377,10 @@ function shadeWorld(shader,kind,defines){
   if(kind==='grass')src=pastureShader(src)
   for(const part of ['normalmap_pars_fragment','map_fragment','roughnessmap_fragment','metalnessmap_fragment','aomap_fragment']){
     let body=chunks[part].replace(/\bvUv2?\b/g,'surfaceUV').replace(/\b(aoMap|metalnessMap)\b/g,'roughnessMap')
+    // A second, turned copy of the tile hides the repeat on large faces.
+    if(part==='map_fragment'&&(defines.AGED_PLASTER||defines.AGED_CONCRETE))
+      body=body.replace('texture2D( map, surfaceUV )',
+        'mix(texture2D(map,surfaceUV),texture2D(map,mat2(.8,.6,-.6,.8)*surfaceUV*.71+.37),smoothstep(.42,.58,texture(noise3,exposurePos*.13).b))')
     if(kind==='asphalt'&&part==='normalmap_pars_fragment')
       body=body.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale; mapN.z=sqrt(max(.1,1.-dot(mapN.xy,mapN.xy)));')
     src=src.replace('#include <'+part+'>',part==='map_fragment'?'#ifdef USE_MAP\n surfaceUV=vUv;\n'+parallax+'\n#endif\n'+body:body)
@@ -344,7 +453,7 @@ function addSmoke(parent,x,y,z,size=1){
 let waterY=-.009
 function reflections(scene,renderer){
   const mirror=new T.PerspectiveCamera(),cube=new T.CubeCamera(.35,94,128)
-  const fx=atmosphere,focus=new T.Vector3(),up=new T.Vector3()
+  const fx=atmosphere,focus=new T.Vector3(),up=new T.Vector3(),seenFrom=new T.Vector3()
   // r94 skips the bind for a null cube (it has no image faces), leaving
   // the previous frame's target live on that sampler. Bind a real 1px cube.
   const black=texData(new Uint8Array([0,0,0,255]),1,1,false)
@@ -360,7 +469,8 @@ function reflections(scene,renderer){
       plane?.dispose();plane=null
     }
     if(!p.reflect)return
-    const poolDue=last<0||t-last>=1/p.reflectHz-.004
+    // A cut or teleport leaves the old image useless, whatever its age.
+    const poolDue=last<0||t-last>=1/p.reflectHz-.004||seenFrom.distanceToSquared(camera.position)>9
     const lookZ=(camera.position.z-pose.position.z)*Math.cos(pose.rotation.y)+
                 (camera.position.x-pose.position.x)*Math.sin(pose.rotation.y)
     const cubed=p.cube>1||(p.cube>0&&!cab.root.visible)
@@ -416,7 +526,7 @@ function reflections(scene,renderer){
         renderer.render(scene,mirror,plane,true)
         fx.poolMap.value=plane.texture
         fx.poolMatrix.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
-        last=t
+        last=t;seenFrom.copy(camera.position)
       }
       if(cubeDue){
         pose.visible=false

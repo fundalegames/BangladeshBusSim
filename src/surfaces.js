@@ -9,9 +9,10 @@ const surfaces={
   asphalt:[4.04,.86,0,.92,.32], gravel:[2.46,.86,0,.72,.5],rail:[1.1,.31,.94,.09,.22],
   concrete:[2.3,.86,0,.19,.19],grass:[4,.97,0,.37,.46],bark:[1.4,.92,0,.42,.38],
   wood:[1.45,.93,0,.75,.27],twig:[1,.85,0,0,0],spray:[1,.94,0,0,0],leaf:[1.2,.87,0,.2,.33],slate:[3,.79,0,.74,.25],brick:[2.5,.87,0,.31,.25],metal:[1.1,.37,.82,.06,.12],
+  iron:[1.1,.44,.78,.1,.16],
   paint:[1.4,.32,.08,.022,.05],tyre:[.45,.84,0,.58,.45],plastic:[.36,.69,0,.085,.07],
   leather:[.19,.65,0,.19,.16],fabric:[.25,.94,0,.22,.26],window:[1,.06,0,.002,.003],
-  windscreen:[1,.091,0,.006,.01],glass:[1,.14,0,.014,.013],lamp:[.18,.22,.06,.16,.04],mark:[1,.73,0,.18,.25]
+  windscreen:[1,.091,0,.006,.01],glass:[1,.14,0,.014,.013],lamp:[.18,.22,.06,.16,.04],sodium:[1,.4,0,0,0],mark:[1,.73,0,.18,.25]
 }
 const materials=new Map(),tiles=new Map()
 const lighting={foliage:{value:new T.Color()},probe:{value:null},aniso:2,ao:1,normals:true,instancing:false}
@@ -59,7 +60,7 @@ function maps(kind){
     const grit=state/4294967296
     let a=.49*grit+.31*noiseTile(u,v,12)+.2*noiseTile(u,v,4)
     if(kind==='gravel')a=.74*noiseTile(u,v,39)+.26*grit
-    if(kind==='metal'||kind==='rail')a=.39*a+.61*noiseTile(u,v*.06,64)
+    if(kind==='metal'||kind==='iron'||kind==='rail')a=.39*a+.61*noiseTile(u,v*.06,64)
     if(kind==='water'){
       a=.24*noiseTile(u,v,11)+.32*noiseTile(u,v,32)+.16*grit+.28*noiseTile(u,v,5)
     }
@@ -143,13 +144,19 @@ function finish(kind,tint){
   if(physical)Object.assign(props,{clearCoat:kind==='paint'?.48:.81,clearCoatRoughness:.16})
   if(kind==='windscreen')Object.assign(props,{opacity:.63,transparent:true,depthWrite:false})
   if(kind==='window')Object.assign(props,{opacity:.048,transparent:true,depthWrite:false})
+  if(kind==='sodium')Object.assign(props,{emissive:0xff8226,emissiveIntensity:9})
   if(kind==='lamp')Object.assign(props,{emissive:0xffedcc,emissiveIntensity:2})
   if(kind==='red'||kind==='amber')Object.assign(props,{emissive:kind==='red'?0xff0901:0xff5500,emissiveIntensity:2.1})
   const m=physical?new T.MeshPhysicalMaterial(props):new T.MeshStandardMaterial(props)
   // r94 caches by defines and callback source, even across material names.
   const mode={signwriting:'COATED',paint:'COATED',glass:'GLAZED',windscreen:'GLAZED',window:'GLAZED',gravel:'RELIEF',brick:'RELIEF',asphalt:'PAVEMENT',rail:'RAILHEAD'}[kind]
   if(mode)m.defines[mode]=1
-  if(['brick','sheet','plaster','concrete','timber'].includes(kind))m.defines.WEATHERED=1
+  // Static surfaces age in world space. Vehicles must not use these kinds.
+  if(['brick','sheet','plaster','concrete','timber','stone','iron'].includes(kind)){
+    m.defines.WEATHERED=1
+    m.defines['AGED_'+kind.toUpperCase()]=1
+  }
+  if(kind==='shops')m.defines.LIT=1
   if(kind==='windscreen')m.defines.TINTED=1
   if(kind==='signwriting')m.defines.VINYL=1
   m.onBeforeCompile=ibl
