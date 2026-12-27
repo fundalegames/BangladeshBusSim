@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Bangladesh Bus Simulator</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="menu">
+  <svg width="0" height="0" aria-hidden="true" class="symbols"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="stopwatch" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6 2 2-2m-8 8 3-4"/><circle cx="12" cy="13.4" r="8.4"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V4c5-4 11 4 16 0v10c-5 4-11-4-16 0"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.4m4 0h.4m4 0h.4m4 0h.4M5 12h.4m4 0h.4m4 0h.4m4 0h.4M9 15h6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="lens" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9z"/></symbol>
+    <symbol id="pauseMark" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+  </defs></svg>
+  <div id="scene" aria-hidden="true"></div>
+  <main id="menu">
+    <header>
+      <div class="operator">
+        <svg id="crest" viewBox="0 0 64 52" aria-hidden="true">
+          <circle fill="#ff5a42" cx="32" cy="23" r="20"/>
+          <path fill="#fff9ed" d="M7 30 32 1l-2 28zM1 30q30 9 62 0L50 41H13z"/>
+          <path fill="#ffbd43" d="M35 7l15 21H35z"/>
+          <path d="M9 46q6-3 12 0t12 0 12 0 12 0" fill="none" stroke="#67d6b4" stroke-width="3"/>
+        </svg>
+        <span>Rongdhara<small>INTERCITY</small></span>
+      </div>
+      <div class="row">
+        <button id="controls"><svg><use href="#keyboard"/></svg>Controls</button>
+        <button id="fullscreen" aria-label="Toggle fullscreen"><svg><use href="#expand"/></svg></button>
+      </div>
+    </header>
+    <div class="launch">
+      <div class="eyebrow"><i></i>Time trial</div>
+      <h1>Bangladesh<br><em>Bus Simulator</em></h1>
+      <div class="selector">
+        <div class="picker">
+          <button id="prev" aria-label="Previous route"><svg class="reverse"><use href="#arrow"/></svg></button>
+          <div class="route-info" aria-live="polite">
+            <small id="facts"></small>
+            <strong id="route"></strong>
+            <span id="places"></span>
+          </div>
+          <button id="next" aria-label="Next route"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <div class="levels" role="group" aria-label="Traffic difficulty">
+          <button data-level="0"><i></i>Easy</button>
+          <button data-level="1"><i></i>Medium</button>
+          <button data-level="2"><i></i>Hard</button>
+        </div>
+        <button class="primary" id="start"><svg><use href="#play"/></svg>Start run</button>
+        <div id="best"><svg><use href="#stopwatch"/></svg>Personal best <strong id="record"></strong></div>
+      </div>
+    </div>
+    <footer><span><i></i>RD 07 &nbsp; / &nbsp; Turbo coach</span><span>200 km/h</span></footer>
+  </main>
+  <section id="hud" hidden>
+    <div class="nav panel">
+      <small id="call"></small>
+      <div><strong id="target"></strong><b id="distance"></b></div>
+      <div class="track"><i id="progress"></i></div>
+    </div>
+    <div class="watch panel"><svg><use href="#stopwatch"/></svg><b id="clock">00:00.000</b><small id="penalty" hidden></small></div>
+    <div class="actions row">
+      <button id="camera" aria-label="Cycle view"><svg><use href="#lens"/></svg></button>
+      <button id="pause" aria-label="Pause"><svg><use href="#pauseMark"/></svg></button>
+    </div>
+    <div id="meter" class="panel">
+      <div class="row"><strong id="speed">0</strong><small>km/h</small><b id="gear">D1</b></div>
+      <div class="track"><i id="needle"></i></div>
+      <div id="drivetrain"><span id="rpm"></span><span id="signal"></span></div>
+    </div>
+    <div id="prompt" class="panel" hidden></div>
+    <div id="keys" aria-label="Drive controls"></div>
+  </section>
+  <dialog id="modal" aria-labelledby="heading">
+    <div class="eyebrow"><i></i><span id="category"></span></div>
+    <h2 id="heading"></h2>
+    <div id="detail"></div>
+    <details id="preferences">
+      <summary>Camera and graphics</summary>
+      <label>Quality<select id="quality"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label>
+      <label>Mirrors<select id="mirrors"><option value="auto">Match quality</option><option value="0">Economy</option><option value="1">Balanced</option><option value="2">Sharp</option></select></label>
+      <label>Cab field of view<input id="fov" type="range" min="50" max="96"></label>
+      <label>Look sensitivity<input id="sensitivity" type="range" min=".25" max="2.5" step=".05"></label>
+      <label>Camera motion<input id="motion" type="checkbox"></label>
+      <label>Motion blur on High<input id="blur" type="checkbox"></label>
+      <p>Reload to apply an antialiasing change after selecting a new quality level.</p>
+    </details>
+    <button id="ok" class="primary"></button>
+    <div class="row"><button id="retry">Restart run</button><button id="home">Main menu</button></div>
+  </dialog>
+  <div id="loading" role="status"><img src="assets/icon.svg" alt="">Preparing the road…</div>
+  <div id="error" role="alert" hidden>Unable to start 3D graphics. Enable WebGL and reload this page.</div>
+  <noscript>Please enable JavaScript to play.</noscript>
+  <script src="assets/three.js"></script>
+  <script src="assets/skylight.js"></script>
+  <script src="assets/landMaps.js"></script>
+  <script src="assets/cutouts.js"></script>
+  <script src="assets/tropics.js"></script>
+  <script src="assets/street.js"></script>
+  <script src="assets/signwriting.js"></script>
+  <script src="src/library.js"></script>
+  <script src="src/config.js"></script>
+  <script src="src/records.js"></script>
+  <script src="src/road.js"></script>
+  <script src="src/terrain.js"></script>
+  <script src="src/traffic.js"></script>
+  <script src="src/physics.js"></script>
+  <script src="src/drive.js"></script>
+  <script src="src/step.js"></script>
+  <script src="src/mesh.js"></script>
+  <script src="src/surfaces.js"></script>
+  <script src="src/paving.js"></script>
+  <script src="src/effects.js"></script>
+  <script src="src/pasture.js"></script>
+  <script src="src/plants.js"></script>
+  <script src="src/woodland.js"></script>
+  <script src="src/instances.js"></script>
+  <script src="src/sky.js"></script>
+  <script src="src/look.js"></script>
+  <script src="src/vehicle.js"></script>
+  <script src="src/cars.js"></script>
+  <script src="src/cab.js"></script>
+  <script src="src/market.js"></script>
+  <script src="src/route.js"></script>
+  <script src="src/river.js"></script>
+  <script src="src/world.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
