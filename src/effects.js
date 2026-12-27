@@ -94,9 +94,10 @@ const sunlightCode=`
   }
   if(level>.5&&capture<.5)for(int i=0;i<6;i++){
     vec4 lamp=lamps[i];
-    if(lamp.w<.002)continue;
+    if(lamp.w<.002)break;
     vec3 to=(viewMatrix*vec4(lamp.xyz,1.)).xyz+vViewPosition;
     float r2=dot(to,to);
+    if(r2>1600.)continue;
     reflectedLight.directDiffuse+=lampTint*material.diffuseColor*lamp.w*max(0.,dot(geometry.normal,to)/sqrt(r2))/(1.+r2*.075);
   }
   if(flareB.w>.002){
@@ -108,7 +109,9 @@ const sunlightCode=`
   }
 #endif
 `
+// Most pixels are outside both headlight cones. Skip their BRDF there.
 const directChunk=T.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_DIR_LIGHTS[\s\S]*?(?=#if \( NUM_RECT_AREA_LIGHTS)/,sunlightCode)
+  .replace(/(getSpotDirectLightIrradiance\([^;]*;[\s\S]*?)RE_Direct\(/,'$1if(directLight.visible)RE_Direct(')
 const parallax=`
 #if (defined(RELIEF) || defined(PAVEMENT)) && defined(USE_NORMALMAP)
   // Trace through the alpha channel of the packed ORM tile in tangent space.
@@ -200,7 +203,7 @@ float fresnel=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),4.);
     if(local>0. && capture<.5){
       vec3 parallaxRay=normalize(skyDir+(fragment-probeOrigin)*.062);
       vec3 sampleRGB=textureCube(localSky,parallaxRay).rgb;
-      reflected=mix(reflected,unpackRadiance(sampleRGB),local);
+      reflected=mix(reflected,sampleRGB,local);
     }
   #endif
   #ifdef TINTED
@@ -239,7 +242,10 @@ float fresnel=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),4.);
 const weathering=`
   vec3 wp=exposurePos;
   vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix)*(gl_FrontFacing?1.:-1.);
-  vec4 n0=texture(noise3,wp*.047),n1=texture(noise3,wp*.29+.31),n2=texture(noise3,wp*1.63);
+  vec4 n0=texture(noise3,wp*.047),n1=texture(noise3,wp*.29+.31),n2=vec4(.52,.47,.5,.5);
+  // Grain and hairlines vanish with distance and are left out of reflections.
+  float fine=(1.-smoothstep(26.,48.,length(vViewPosition)))*step(capture,.5)*step(.5,level);
+  if(fine>0.)n2=mix(n2,textureLod(noise3,wp*1.63,0.),fine);
   float run=texture(noise3,vec3(wp.x*.83,wp.y*.045,wp.z*.83)).b;
   float upward=smoothstep(.45,.92,wn.y);
   float rising=1.-smoothstep(-.1,1.75,wp.y+1.9*(n1.b-.5));
@@ -249,7 +255,8 @@ const weathering=`
   float relief=0.;
   #if defined(AGED_PLASTER) || defined(AGED_CONCRETE)
     // Hairline cracks follow a noise contour in the tired areas only.
-    float line=1.-smoothstep(.0,.0045,abs(texture(noise3,wp*.41+n2.rgb*.018).b-.5));
+    float line=0.;
+    if(fine>0.)line=fine*(1.-smoothstep(.0,.0045,abs(textureLod(noise3,wp*.41+n2.rgb*.018,0.).b-.5)));
     line*=smoothstep(.45,.58,n0.g*.5+n1.b*.5);
     diffuseColor.rgb*=1.-.62*line;relief-=line*.8;
   #endif
@@ -497,7 +504,7 @@ function reflections(scene,renderer){
         chunk.visible=false;hidden.push(chunk);continue
       }
       for(const child of chunk.children){
-        if(child.visible&&['pool','plume','detail','carriageway'].includes(child.name)){
+        if(child.visible&&['pool','plume','detail','carriageway','fittings'].includes(child.name)){
           hidden.push(child);child.visible=false
         }else if(!child.visible&&child.name==='far'){
           shown.push(child);child.visible=true

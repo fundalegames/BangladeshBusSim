@@ -48,7 +48,7 @@ function createView(){
   scene.add(pose,cab.root)
   const updateCars=trafficPool(scene)
   let width,height,previous,quality=-1,index=0,lastMirror=-1,lastView=-1,lastReverse=false
-  let ratio=1,dynamic=1,perf={},prevClock=0
+  let unseen=false,ratio=1,dynamic=1,perf={},prevClock=0
   const look=controlsForView()
   const reflect=reflections(scene,renderer),effects=particleSystem(renderer),rig=cameraRig()
   const frameStats=renderer.info
@@ -94,10 +94,9 @@ function createView(){
     cab.interior.visible=true
     index=1-index
   }
-  function draw(g,menu,view,clock){
-    const route=g.route,p=presets[settings.quality]
-    frameStats.reset()
-    const s=g.s,i=Math.floor(s/84),first=!menu&&view===0
+  // Create the chunks around the bus and drop the ones it has left behind.
+  function stream(route,s){
+    const p=presets[settings.quality],i=Math.floor(s/84)
     const changed=previous!==route||quality!==settings.quality
     if(changed){
       for(const m of chunks.values())dispose(m)
@@ -120,6 +119,26 @@ function createView(){
       m.updateMatrixWorld(true)
       m.updateMatrixWorld=()=>{}
     }
+    return changed
+  }
+  // Build the opening scenery and compile its shaders before the first frame.
+  function prepare(g){
+    stream(g.route,g.s);unseen=true
+    climate.outer.visible=presets[settings.quality].cascades>1
+    const flat=new T.Scene(),quad=new T.PlaneBufferGeometry(2,2)
+    for(const m of screens)flat.add(new T.Mesh(quad,m))
+    const far=climate.outer.visible?null:climate.outer
+    if(far)scene.remove(far)
+    const ready=precompile(renderer,gl,camera,[scene,effects.scene,flat])
+    if(far)scene.add(far)
+    return ready
+  }
+  function draw(g,menu,view,clock){
+    const route=g.route,p=presets[settings.quality]
+    frameStats.reset()
+    const s=g.s,first=!menu&&view===0
+    const changed=stream(route,s)||unseen
+    unseen=false
     for(const [id,m] of chunks){
       const dist=Math.abs(id*84+42-s)
       m.visible=dist<p.range+103
@@ -203,5 +222,5 @@ function createView(){
     place(heat[1],0,1.3,15.5+3*boost,2.9,1.5*boost)
   }
   let mean=17,count=0,cut=0
-  return {draw,look,stats:()=>perf,cab,camera,pose,gl,renderer,post,effects,rig,showSky:climate.show}
+  return {draw,prepare,look,stats:()=>perf,cab,camera,pose,gl,renderer,post,effects,rig,showSky:climate.show}
 }

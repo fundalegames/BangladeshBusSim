@@ -53,8 +53,11 @@ function passes(renderer){
     renderer.render(scene,cam,target||undefined,false)
   }
 }
+const screens=[]
 function screenMaterial(uniforms,fragmentShader,extra={}){
-  return new T.ShaderMaterial({uniforms,vertexShader:screenVertex,fragmentShader,depthTest:false,depthWrite:false,...extra})
+  const m=new T.ShaderMaterial({uniforms,vertexShader:screenVertex,fragmentShader,depthTest:false,depthWrite:false,...extra})
+  screens.push(m)
+  return m
 }
 function pipeline(renderer,sun,outer){
   const gl=renderer.context,run=passes(renderer),F=frameUniforms
@@ -115,9 +118,9 @@ function pipeline(renderer,sun,outer){
     }
   }
 
-  const occlusion=screenMaterial({...F,...atmosphere,radius:{value:1.35},count:{value:8}},depthTools+`
+  const occlusion=screenMaterial({...F,...atmosphere,radius:{value:1.35},count:{value:8},probes:{value:9}},depthTools+`
     uniform vec3 sunlight;
-    uniform float radius,count;
+    uniform float radius,count,probes;
     void main(){
       float z=rawDepth(st);
       if(z>=1.){gl_FragColor=vec4(1.);return;}
@@ -153,13 +156,14 @@ function pipeline(renderer,sun,outer){
       float contact=1.;
       if(dist<46.&&dot(n,sunlight)>.02){
         float len=.16+.011*dist,j=dither(gl_FragCoord.xy+17.);
-        for(float i=0.;i<9.;i++){
-          vec3 s=p+n*(.008+.0009*dist)+sunlight*len*(i+j)/3.;
+        for(float i=0.;i<12.;i++){
+          if(i>=probes)break;
+          vec3 s=p+n*(.008+.0009*dist)+sunlight*len*(i+j)*3./probes;
           vec4 c=viewProj*vec4(s,1.);
           vec2 q=c.xy/c.w*.5+.5;
           float d=rawDepth(q);
           float gap=distance(s,eye)-distance(worldAt(q,d),eye);
-          if(gap>.012+.0012*dist&&gap<.3+len*.6){contact=(i+j)/9.*.6;break;}
+          if(gap>.012+.0012*dist&&gap<.3+len*.6){contact=(i+j)/probes*.6;break;}
         }
         contact=mix(contact,1.,smoothstep(28.,46.,dist));
       }
@@ -443,7 +447,7 @@ function pipeline(renderer,sun,outer){
       F.busPose.value.set(o.pose.position.x,o.pose.position.z,Math.sin(o.pose.rotation.y),Math.cos(o.pose.rotation.y))
       F.busShift.value.subVectors(o.pose.position,lastBus)
       if(p.ao>0){
-        occlusion.uniforms.count.value=p.aoTaps
+        occlusion.uniforms.count.value=p.aoTaps;occlusion.uniforms.probes.value=p.contact
         run(occlusion,t.ao)
       }
       volume.uniforms.steps.value=p.fogSteps

@@ -107,12 +107,8 @@ uniform sampler2D valleyProbe;
 vec2 skyUv(vec3 d){
   return vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
 }
-vec3 unpackRadiance(vec3 v){
-  return v;
-}
 vec3 radianceAt(vec2 uv,float row){
-  vec3 e=texture2D(valleyProbe,vec2(uv.x,(clamp(uv.y,.004,.996)+row)/6.)).rgb;
-  return unpackRadiance(e);
+  return texture2D(valleyProbe,vec2(uv.x,(clamp(uv.y,.004,.996)+row)/6.)).rgb;
 }
 vec3 filteredSky(vec3 d,float r){
   float y=clamp(r*5.,0.,4.999);

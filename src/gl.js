@@ -55,6 +55,44 @@ function openContext(canvas){
   return gl
 }
 
+// r94 reads each program's log as soon as it links, so its shaders compile one
+// at a time. Walk the materials first with a throwaway renderer whose context
+// only builds programs. They compile side by side, and the real renderer then
+// finds them in the browser's program cache. Resolves when all have finished.
+function precompile(renderer,gl,camera,scenes){
+  const parallel=gl.getExtension('KHR_parallel_shader_compile')
+  if(!parallel)return Promise.resolve()
+  const programs=[],quiet=()=>({})
+  const real=new Set(['createShader','shaderSource','compileShader','attachShader','bindAttribLocation','deleteShader',
+    'getExtension','getParameter','getContextAttributes','getShaderPrecisionFormat','isContextLost'])
+  const answers={
+    createProgram(){const p=gl.createProgram();programs.push(p);return p},
+    linkProgram:p=>gl.linkProgram(p),
+    getProgramParameter:(p,name)=>name===gl.LINK_STATUS?true:0,
+    getShaderParameter:()=>true,getProgramInfoLog:()=>'',getShaderInfoLog:()=>'',
+    checkFramebufferStatus:()=>gl.FRAMEBUFFER_COMPLETE,getError:()=>0
+  }
+  const context=new Proxy(gl,{get(_,key){
+    if(answers[key])return answers[key]
+    const v=gl[key]
+    return typeof v!=='function'?v:real.has(key)?v.bind(gl):quiet
+  }})
+  const scout=new T.WebGLRenderer({canvas:document.createElement('canvas'),context})
+  for(const key of ['gammaInput','gammaOutput','gammaFactor','toneMapping','physicallyCorrectLights'])scout[key]=renderer[key]
+  scout.shadowMap.enabled=renderer.shadowMap.enabled;scout.shadowMap.type=renderer.shadowMap.type
+  for(const scene of scenes)scout.compile(scene,camera)
+  const limit=performance.now()+60000
+  return new Promise(done=>{
+    const poll=()=>{
+      if(performance.now()<limit&&!programs.every(p=>gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)))return setTimeout(poll,15)
+      // Reading the result is what stores a program in the cache.
+      for(const p of programs){gl.getProgramParameter(p,gl.LINK_STATUS);gl.deleteProgram(p)}
+      done()
+    }
+    poll()
+  })
+}
+
 // Tileable 64 cubed volume. R Perlin-Worley billows, G inverted Worley FBM,
 // B gradient FBM, A fine Worley. Every procedural shader reads this field.
 function noiseVolume(){

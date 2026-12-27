@@ -127,6 +127,10 @@ async function capture(){
         result.profile=report
         console.log(Object.fromEntries(Object.entries(report.times).map(([k,v])=>[k,Number(v.median.toFixed(2))])))
         if(report.error)fail('WebGL '+report.error)
+      }else if(key==='passes'){
+        const report=result.passes=await page.evaluate(require('./passes.cjs'))
+        console.log('passes: idle estimate',report.idle,'ms, median',report.median,'ms',Object.entries(report.groups).slice(0,12).map(([k,v])=>k+' '+v[0]).join(', '))
+        if(report.error)fail('WebGL '+report.error)
       }else if(key==='bench'||key==='motion'){
         const report=await page.evaluate(motion=>{
           const {frames,route,from,speed,reference}=options

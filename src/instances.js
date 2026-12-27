@@ -146,7 +146,11 @@ function merge(parent,placed,name){
     geo.addAttribute('uv2',geo.attributes.uv)
     const mesh=new T.Mesh(geo,mat)
     mesh.name=name
-    mesh.receiveShadow=true;mesh.castShadow=mat.name!=='shops'&&name!=='detail'
+    // Railings, ducts and stock are too fine to matter in the small shadow
+    // and reflection maps of the lower presets.
+    const fussy=settings.quality<3&&name==='buildings'&&['iron','fabric','plastic'].includes(mat.name)
+    if(fussy)mesh.name='fittings'
+    mesh.receiveShadow=true;mesh.castShadow=mat.name!=='shops'&&name!=='detail'&&!(settings.quality<2&&fussy)
     parent.add(mesh)
   }
 }

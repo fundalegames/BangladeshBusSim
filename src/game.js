@@ -225,9 +225,10 @@ function frame(t){
   }
   requestAnimationFrame(frame)
 }
-function launch(){
+async function launch(){
   choose()
   world=createView()
+  await world.prepare(g)
   frame(0)
   $('loading').hidden=true
 }

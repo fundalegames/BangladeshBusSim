@@ -269,6 +269,16 @@ function weather(scene,renderer){
   const outer=new T.DirectionalLight(0xffffff,0)
   scene.add(sun,sun.target,outer,outer.target)
   outer.castShadow=sun.castShadow=true
+  // The far cascade changes slowly. Lower presets redraw it every second or
+  // third frame, and at once after a jump. Its matrix stays with its map.
+  const redraw=renderer.shadowMap.render,drawnAt=new T.Vector3(1e9,0,0)
+  let turn=0
+  renderer.shadowMap.render=(lights,scene,camera)=>{
+    const every=presets[settings.quality].farShadow
+    const due=!outer.shadow.map||++turn%every===0||drawnAt.distanceToSquared(outer.position)>144
+    if(due&&renderer.shadowMap.autoUpdate)drawnAt.copy(outer.position)
+    redraw(due?lights:lights.filter(light=>light!==outer),scene,camera)
+  }
   const wide=outer.shadow.camera,cam=sun.shadow.camera
   Object.assign(wide,{left:-92,right:92,bottom:-60,top:60,near:1,far:470})
   Object.assign(cam,{left:-23,right:23,bottom:-18,top:18,near:1,far:190})
