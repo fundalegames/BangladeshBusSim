@@ -197,10 +197,10 @@ function carriageway(parent,from,to,route){
   parent.add(mesh)
 }
 
-// Water seen from above: gusts, crossing wavelets, rain and expanding rings.
+// Water seen from above: gusts, crossing wavelets and expanding rings.
 const rippleShader=`
 uniform highp sampler3D noise3;
-uniform float clockSeconds,rain;
+uniform float clockSeconds;
 uniform vec4 rings[6];
 vec2 ringField(vec2 p){
   vec2 sum=vec2(0.);
@@ -213,23 +213,11 @@ vec2 ringField(vec2 p){
   }
   return sum;
 }
-vec2 rainField(vec2 p){
-  vec2 sum=vec2(0.);
-  for(int k=0;k<2;k++){
-    vec2 q=p*(k==0?2.7:4.1)+float(k)*7.3,i=floor(q),f=fract(q)-.5;
-    float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);
-    float t=fract(clockSeconds*(.9+h*.5)+h*7.);
-    vec2 v=f-(vec2(fract(h*17.3),fract(h*31.7))-.5)*.5;
-    float l=length(v),e=l-t*.42;
-    sum+=v/max(l,.01)*sin(e*62.)*exp(-e*e*420.)*(1.-t)*step(h,.35+rain*.6);
-  }
-  return sum;
-}
 vec2 waterSlope(vec2 p,float fetch,float near){
   vec3 a=texture(noise3,vec3(p*.19+clockSeconds*vec2(.031,.012),clockSeconds*.041)).rgb-.5;
   vec3 b=texture(noise3,vec3(p.yx*.47-clockSeconds*vec2(.021,.047),clockSeconds*.063+.4)).rgb-.5;
   vec2 n=(a.rb*.55+b.br*.5)*.085*fetch;
-  if(near>.01)n+=near*(ringField(p)*.34+rain*rainField(p)*.42);
+  if(near>.01)n+=near*ringField(p)*.34;
   return n;
 }
 float caustic(vec2 p){
@@ -291,7 +279,7 @@ const pavingMaterial=`
   float pond=smoothstep(.0004,.0062,depthWater);
   float damp=clamp(smoothstep(-.034,.001,site.g+broad.b*.024+repair.g*.016)*.82+wetness*.26,0.,1.)*wetness;
   float nearWater=1.-smoothstep(14.,44.,viewDist);
-  vec2 wave=pond>.001||rain>.01?waterSlope(spot.xz,.55+smoothstep(.0,.05,depthWater),nearWater):vec2(0.);
+  vec2 wave=pond>.001?waterSlope(spot.xz,.55+smoothstep(.0,.05,depthWater),nearWater):vec2(0.);
   // The bed shifts with the ripples: refraction through a few centimetres.
   vec2 bed=road+slip+vec2(dot(wave,R.xz),dot(wave,F.xz))*clamp(depthWater,0.,.08)*11.*pond;
   surfaceUV=bed/4.04;

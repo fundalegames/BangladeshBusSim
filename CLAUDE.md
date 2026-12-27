@@ -82,7 +82,7 @@ Quality presets are in `look.js`, but the level is also used as a number across 
 
 `capture.cjs` and `check.cjs` drive the page through its globals, including `frame`, `last`, `mode`, `g`, `view`, `selected`, `difficulty`, `settings`, `records` and `world`. The animation callback must keep the name `frame`, since the tool suppresses it by name to control time.
 
-Settings are stored in `localStorage` under `bbs-view-1`, and best times under `bbs.best.1.<route>.<level>`.
+Settings are stored in `localStorage` under `bbs-view-1`, and best times under `bbs.best.2.<route>.<level>`.
 
 ## Project documents
 

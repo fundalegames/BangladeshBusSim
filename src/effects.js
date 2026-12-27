@@ -15,7 +15,7 @@ const atmosphere={
   lamps:{value:Array.from({length:6},()=>new T.Vector4())},lampTint:{value:new T.Vector3(1,.56,.22)},
   beam:{value:new T.Vector4()},beamDir:{value:new T.Vector3(0,0,-1)},
   capture:{value:0},localSky:{value:null},skyMix:{value:0},
-  wetness:{value:0},rain:{value:0},rings:{value:Array.from({length:6},()=>new T.Vector4())},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()},mirrorY:{value:-.009}
+  wetness:{value:0},rings:{value:Array.from({length:6},()=>new T.Vector4())},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()},mirrorY:{value:-.009}
 }
 // Blend two overlapping, nested orthographic projections inside the same
 // directional BRDF. The outer light only supplies a shadow map.

@@ -352,7 +352,7 @@ function weather(scene,renderer){
     snapLight(sun,aim,vector,95)
     snapLight(outer,aim.addScaledVector(forward,40),vector,235)
     for(const {lamp,sign} of lamps){
-      lamp.intensity=headlights?3.1:0
+      lamp.intensity=headlights?1.9:0
       lamp.position.set(sign,.84,-.74).applyQuaternion(pose.quaternion).add(pose.position)
       lamp.target.position.set(sign*1.43,-.62,-18).applyQuaternion(pose.quaternion).add(pose.position)
     }

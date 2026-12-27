@@ -67,12 +67,37 @@ module.exports=async function check(page,dest,opts){
   assert.equal(await page.evaluate(()=>world.look.look.x),0)
   await press('l')
   assert.equal(await page.evaluate(()=>settings.lights),false)
+  // Nitrous: thrust, tank, meter, flame light and the wider field of view.
+  await click('camera');await frame()
+  const boosted=await page.evaluate(()=>{
+    g.reverse=false;g.v=20;g.vx=20*Math.sin(g.heading);g.vs=20*Math.cos(g.heading)
+    const before={v:g.v,fov:world.camera.fov,tank:g.nitro};world.rig
+    keys.ShiftLeft=keys.KeyW=true
+    for(let i=0;i<24;i++)frame(last+34)
+    const now={v:g.v,fov:world.camera.fov,tank:g.nitro,bar:$('nitro').style.transform,firing:$('tank').classList.contains('firing'),glow:atmosphere.flareA.value.w}
+    delete keys.ShiftLeft;delete keys.KeyW
+    return {before,now}
+  })
+  assert.ok(boosted.now.v>boosted.before.v+4,JSON.stringify(boosted))
+  assert.ok(boosted.now.tank<.95&&boosted.now.firing&&boosted.now.glow>1,JSON.stringify(boosted))
+  assert.ok(boosted.now.fov>boosted.before.fov+1,JSON.stringify(boosted))
+  assert.match(boosted.now.bar,/scaleX\(0\.\d+\)/)
+  assert.ok(['running','suspended'].includes(await page.evaluate(()=>sound.state())))
   await press('p')
   const pauseTime=await page.evaluate(()=>g.elapsed)
   await frame(123)
   assert.equal(await page.evaluate(()=>g.elapsed),pauseTime)
   assert.equal(await mode(),'paused')
   await shot('pause')
+  // Sandbox runs hold a full tank and are never recorded.
+  await page.evaluate(()=>{$('preferences').open=true;$('sandbox').click()})
+  assert.equal(await page.evaluate(()=>nitrous.unlimited&&settings.sandbox),true)
+  await page.evaluate(()=>$('sandbox').click())
+  assert.equal(await page.evaluate(()=>nitrous.unlimited),false)
+  for(const level of [0,2,3,4,1])await page.evaluate(level=>{
+    const el=$('quality');el.value=level;el.oninput()
+    if(settings.quality!==level)throw Error('preset '+level)
+  },level)
   await click('ok')
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
   assert.equal(await mode(),'paused')

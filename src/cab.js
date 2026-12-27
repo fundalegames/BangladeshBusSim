@@ -219,7 +219,7 @@ function makeCab(){
     if(cache!==key){
       cache=key
       ctx.fillStyle='#091824';ctx.fillRect(0,0,1024,384)
-      dial(184,speed,220,'KM/H',11)
+      dial(184,speed,360,'KM/H',9)
       dial(840,rev,32,'RPM ×100',8)
       textAt(gear,512,68,50,'#73f7cc')
       textAt(Math.round(speed),512,171,118)

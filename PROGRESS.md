@@ -63,7 +63,7 @@ Update this file at the end of every stage.
 - [x] Anti-repetition mapping, sunset reflections, emissive shops/windows/lamps with bloom and scattering
 
 ### 11. Bus
-- [ ] Paint, normals, roughness, mud, scratches, metal, windows, Fresnel, AO, tyres, contact shadow, rim light, lights
+- [x] Paint, normals, roughness, mud, scratches, metal, windows, Fresnel, AO, tyres, contact shadow, rim light, lights
 
 ### 12. Exhaust
 - [x] Load-dependent diesel smoke, turbulence, expansion, wind, soft intersections, lit, heat distortion
@@ -74,7 +74,7 @@ Update this file at the end of every stage.
 ### 14. Nitrous
 - [x] Left Shift, acceleration, top speed, airtime, steering control, meter, configurable duration/consumption/recharge, unlimited mode
 - [x] Flame: white core, blue, cyan, violet edges, turbulence, length, HDR, bloom, embers, sparks, heat haze, light on bus, road and fog
-- [~] FOV, vibration, radial blur, wind and engine feedback, smooth transitions
+- [x] FOV, vibration, radial blur, wind and engine feedback, smooth transitions
 
 ### 15. Collisions
 - [x] Sparks from contact point, white cores, trails, gravity, drag, bounce, cooling, dust, debris, smoke, local light, wet reflections

@@ -307,6 +307,113 @@ function frontCoachwork(b,lamps){
     for(const d of [.648,.879])lamps.use('lamp').bevel(d*k,3.297,.29,.103,.051,.093,.019,ivory)
   }
 }
+// Wear painted in coach coordinates: road mud on the skirts, fans of spray
+// behind each axle, dust on the tail and roof, chips, scratches, dents and the
+// arcs the wipers keep clean. `soaked` rises when the coach hits water.
+const coachWear=`
+  vec3 cp=coachAt,cn=normalize(coachN);
+  vec4 w0=texture(noise3,cp*.23+.17),w1=texture(noise3,cp*vec3(1.1,.9,.8)),w2=texture(noise3,cp*4.7);
+  float drip=texture(noise3,vec3(cp.x*2.1,cp.y*.16,cp.z*2.1)).b;
+  float relief=0.,film=0.;
+  #ifdef HUB
+    float r=length(cp.yz);
+    film=clamp(.35+.9*(w2.r-.4)+.5*smoothstep(.3,.5,r)-.25*smoothstep(.5,.56,r),0.,.85);
+    float shade=mix(.55,1.,smoothstep(.02,.2,abs(cp.x)+.2*r));
+    diffuseColor.rgb*=shade;
+    #ifdef BARE_METAL
+      float bite=smoothstep(.5,.62,w2.g*.6+w1.b*.45);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.075,.03),bite*.6);
+      metalnessFactor*=1.-.7*bite;roughnessFactor=mix(roughnessFactor,.85,bite);
+    #endif
+  #else
+    float side=smoothstep(.55,.8,abs(cn.x)),tail=smoothstep(11.55,11.72,cp.z)*smoothstep(.4,.8,abs(cn.z)),top=smoothstep(.5,.9,abs(cn.y))*step(3.,cp.y);
+    float a1=cp.z-2.46,a2=cp.z-8.8;
+    float fan=max(exp(-max(a1,0.)*.62)*smoothstep(-.3,.45,a1),exp(-max(a2,0.)*.48)*smoothstep(-.3,.45,a2));
+    float reachUp=.42+.5*w1.b+.42*w0.b+fan*(.62+.5*soaked)+tail*.9;
+    float mud=(1.-smoothstep(reachUp-.55,reachUp+.32,cp.y))*(.4+.8*w1.g);
+    float flecks=smoothstep(.62,.7,w2.g+.13*(w2.r-.5))*(1.-smoothstep(reachUp+.1,reachUp+.95,cp.y));
+    float dust=tail*(.16+.42*smoothstep(.4,.6,drip))*(1.-.5*smoothstep(1.4,3.,cp.y))+top*(.2+.5*w1.b)+.07*w0.g+.22*smoothstep(.53,.66,drip)*side;
+    film=clamp(max(max(mud,flecks*.8),dust),0.,.93);
+    // Light is lost inside the arches, under the skirts and along the seams.
+    float arch=min(length(vec2(a1,cp.y-.545)),length(vec2(a2,cp.y-.545)));
+    float hidden=mix(1.,smoothstep(.45,.78,arch),side)*mix(.62,1.,smoothstep(.25,.75,cp.y));
+    diffuseColor.rgb*=hidden;
+    #if defined(COATED) && !defined(VINYL)
+      // Sun-bleached lacquer, long key marks and stone chips down to primer.
+      diffuseColor.rgb*=.84+.36*w0.b;
+      float mark=abs(texture(noise3,vec3(cp.y*2.9+cp.x*.7,cp.z*.05,cp.y*.4+.3)).g-.52);
+      float scratch=(1.-smoothstep(.0008,.0035,mark))*smoothstep(.5,.6,w1.b+.25*(w0.r-.5))*side;
+      float chip=smoothstep(.683,.705,w2.r*.62+w2.g*.34+.1*(1.-smoothstep(.4,1.2,cp.y)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.37,.35),scratch*.7);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.3,.27,.23),vec3(.19,.07,.03),w1.r),chip*.9);
+      roughnessFactor=mix(roughnessFactor,.72,max(scratch*.6,chip));
+      relief-=scratch*.35+chip*.6;
+      // Pressed panels are never flat: a slow ripple bends the reflections.
+      relief+=(w0.b-.5)*9.*side;
+    #endif
+    #ifdef BARE_METAL
+      float bite=smoothstep(.5,.63,w1.r*.5+drip*.5);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.08,.03),bite*.55);
+      metalnessFactor*=1.-.6*bite;roughnessFactor=mix(roughnessFactor,.8,bite*.8);
+    #endif
+    #ifdef TINTED
+      if(cp.z<.6){
+        // Two wipers sweep about their pivots below the screen.
+        vec2 pane=vec2(abs(cp.x)-.44,cp.y-2.04);
+        float r=length(pane);
+        film=max(film,.3+.5*(w1.b-.4))*(1.-.92*smoothstep(1.03,.98,r)*smoothstep(.12,.17,r)*smoothstep(-.05,.02,pane.y));
+      }else film=max(film*.8,.12+.55*smoothstep(.45,.62,drip)*smoothstep(3.1,2.,cp.y));
+    #endif
+  #endif
+  vec3 clay=mix(vec3(.155,.103,.062),vec3(.23,.17,.115),w1.r)*(.72+.55*w2.r);
+  float wetFilm=soaked*(1.-smoothstep(.8,2.4,cp.y+w1.b));
+  diffuseColor.rgb=mix(diffuseColor.rgb,clay*(1.-.45*wetFilm),film);
+  metalnessFactor*=1.-film;
+  roughnessFactor=mix(roughnessFactor,.93,film);
+  roughnessFactor=mix(roughnessFactor,.16,wetFilm*(.45+.55*smoothstep(.42,.6,drip)));
+  relief+=film*(w2.g-.4)*.8;
+`
+const coachLight=`
+  // Gold light wraps the silhouette when the sun is ahead of the coach, and
+  // the lit road returns a little warmth to panels that face away from it.
+  vec3 bodyN=inverseTransformDirection(geometry.normal,viewMatrix);
+  float grazing=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),3.);
+  float behind=pow(max(0.,dot(inverseTransformDirection(-geometry.viewDir,viewMatrix),normalize(vec3(sunlight.x,0.,sunlight.z)))),2.);
+  outgoingLight+=sunTint*grazing*behind*(.4+.6*max(0.,bodyN.y+.4))*1.5;
+  outgoingLight+=diffuseColor.rgb*sunTint*(.24-.14*bodyN.y);
+  #ifdef TINTED
+    outgoingLight=mix(outgoingLight,clay*(sunTint*(.35+.8*behind)+vec3(.12)),film*.55);
+    diffuseColor.a=max(diffuseColor.a,film*.8);
+  #endif
+`
+const coachMaterials=new Map(),coachSoak={value:0}
+function weatherCoach(root,hub){
+  root.traverse(mesh=>{
+    const mat=mesh.material
+    if(!mat||mat.userData.coach||!['paint','signwriting','metal','plastic','tyre','glass','windscreen'].includes(mat.name))return
+    const key=mat.name+hub
+    if(!coachMaterials.has(key)){
+      const m=mat.clone()
+      m.name=mat.name
+      m.defines={...mat.defines,COACH:1}
+      if(hub)m.defines.HUB=1
+      if(mat.name==='metal')m.defines.BARE_METAL=1
+      m.userData={shared:true,coach:true}
+      m.onBeforeCompile=shader=>{
+        ibl.call(m,shader)
+        shader.uniforms.soaked=coachSoak
+        const vary='varying vec3 coachAt,coachN;\n'
+        shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n coachAt=position;coachN=normal;')
+        shader.fragmentShader=vary+'uniform highp sampler3D noise3;uniform float soaked;\n'+shader.fragmentShader
+          .replace('#include <normal_fragment_begin>',coachWear+'\n#include <normal_fragment_begin>')
+          .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+weatherRelief)
+          .replace(' gl_FragColor = vec4( outgoingLight',coachLight+'\n gl_FragColor = vec4( outgoingLight')
+      }
+      coachMaterials.set(key,m)
+    }
+    mesh.material=coachMaterials.get(key)
+  })
+}
 function vehicle(){
   const b=new Batch('metal'),brakes=new Batch('red'),lamps=new Batch('lamp')
   const {jade,black,ink}=coachInk
@@ -333,6 +440,8 @@ function vehicle(){
   rearCoachwork(b,brakes,lamps)
   frontCoachwork(b,lamps)
   const m=b.build(),tail=brakes.build(),head=lamps.build()
+  for(const hub of hubs)weatherCoach(hub,true)
+  weatherCoach(m,false)
   m.add(tail,head)
   m.userData={brakes:tail,lamps:head,hubs}
   m.userData.signals=[-1,1].map(k=>{

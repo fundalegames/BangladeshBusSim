@@ -6,7 +6,7 @@ function clockText(seconds){
 }
 function recordBook(storage){
   const session=new Map()
-  function key(route,level){return 'bbs.best.1.'+route.code+'.'+level.id}
+  function key(route,level){return 'bbs.best.2.'+route.code+'.'+level.id}
   function read(route,level){
     const name=key(route,level)
     let ms

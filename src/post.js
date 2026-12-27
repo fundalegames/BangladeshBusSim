@@ -358,7 +358,7 @@ function pipeline(renderer,sun,outer){
       vec2 d=(st-h.xy)*vec2(texel.y/texel.x,1.);
       float k=h.w*exp(-dot(d,d)/(h.z*h.z));
       vec3 q=vec3(st*vec2(texel.y/texel.x,1.)*9.-vec2(0.,clockSeconds*1.1),clockSeconds*.37);
-      return (textureLod(noise3,q*.4,0.).bg-.5)*k*.03;
+      return (textureLod(noise3,q*.4,0.).bg-.5)*k*.0085;
     }
     vec3 aces(vec3 c){
       vec3 v=mat3(.59719,.076,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;

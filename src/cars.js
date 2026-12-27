@@ -273,14 +273,30 @@ function addCarWear(mesh,age){
 let carFinish
 function trafficPool(scene){
   const models=[]
+  let lastTime=0
+  // Cars follow the same broken surface as the coach. The four wheel heights
+  // set the body, eased so that a sharp edge reads as a jolt and not a jump.
+  function settle(m,c,route,dt){
+    const sin=Math.sin(c.heading),cos=Math.cos(c.heading)
+    const at=(x,z)=>Physics.ground(c.cx+x*cos+z*sin,c.cs-x*sin+z*cos,route)
+    const a=at(-.82,1.34),b=at(.82,1.34),d=at(-.82,-1.34),e=at(.82,-1.34)
+    const goal=[(a+b+d+e)/4+.009,(a+b-d-e)/5.36,(b+e-a-d)/3.28],now=m.userData.ride
+    const k=now&&dt>=0&&dt<.2?1-Math.exp(-dt*16):1
+    const ride=now?now.map((n,i)=>n+(goal[i]-n)*k):goal
+    m.userData.ride=ride
+    m.position.y=ride[0]
+    m.rotation.set(ride[1],-c.heading,ride[2],'YXZ')
+  }
   return function moveTraffic(g,menu,view){
+    const dt=g.time-lastTime
+    lastTime=g.time
     const visible=presets[settings.quality].range+64
     for(let j=0;j<Math.max(models.length,g.traffic.length);j++){
       const c=g.traffic[j]
       const distance=c?c.cs-g.cs:Infinity
       const shown=!menu&&Math.abs(distance)<visible
       if(!shown){
-        if(models[j])models[j].visible=false
+        if(models[j]){models[j].visible=false;models[j].userData.ride=null}
         continue
       }
       if(!models[j]){
@@ -289,9 +305,10 @@ function trafficPool(scene){
       }
       const m=models[j],parts=m.userData
       m.visible=true
-      m.position.set(c.cx,0,-c.cs)
-      m.rotation.y=-c.heading
       const near=Math.abs(distance)<94
+      m.position.set(c.cx,0,-c.cs)
+      if(near)settle(m,c,g.route,dt)
+      else m.rotation.set(0,-c.heading,0,'YXZ')
       parts.fine.visible=near
       parts.low.visible=!near
       if(near)for(const hub of parts.hubs)hub.rotation.set(-c.rotation,hub.position.z<0?-c.steer:0,0,'YXZ')

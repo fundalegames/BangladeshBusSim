@@ -6,6 +6,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const touch=matchMedia('(any-pointer:coarse)')
 const records=recordBook(()=>window.localStorage)
 const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}
+const sound=soundscape()
 let world,g,view=1,last=0,mode='menu',dirty=true,selected=0,difficulty=1
 function releaseAll(){
   for(const k of Object.keys(keys))delete keys[k]
@@ -29,7 +30,7 @@ function choose(step=0){
   g=create(r,level.density)
   $('route').textContent=r.name
   $('places').textContent=r.origin+'  →  '+r.destination
-  $('facts').textContent='Route '+r.code+'   /   '+(r.length/1000).toFixed(2)+' km   /   '+['Day','Sunset','Wet'][r.sky]
+  $('facts').textContent='Route '+r.code+'   /   '+(r.length/1000).toFixed(2)+' km   /   '+['Amber haze','River dusk','Wet hills'][r.sky]
   $('record').textContent=Number.isFinite(best)?clockText(best):'No runs yet'
   for(const el of document.querySelectorAll('[data-level]')){
     el.setAttribute('aria-pressed',Number(el.dataset.level)===difficulty)
@@ -40,6 +41,7 @@ function start(){
   choose()
   view=1
   show('driving')
+  sound.wake()
   updateHud()
 }
 function menu(){show('menu');choose()}
@@ -90,7 +92,7 @@ function dialog(kind){
 }
 function togglePause(){
   if(mode==='driving')dialog('paused')
-  else if(mode==='paused')show('driving')
+  else if(mode==='paused'){show('driving');sound.wake()}
   else if(mode==='finished'||mode==='help')menu()
 }
 function formatDistance(d){return d>=1000?(d/1000).toFixed(2)+' km':Math.ceil(d)+' m'}
@@ -216,6 +218,7 @@ function frame(t){
     if(g.done)dialog('finished')
     else updateHud()
   }
+  sound.update(g,mode==='driving',view===0)
   if(dirty||mode==='driving'||(mode==='menu'&&!reduced&&settings.motion)){
     world.draw(display,mode==='menu'||mode==='help',view,reduced?0:t/1000)
     dirty=false

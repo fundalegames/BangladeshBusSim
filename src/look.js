@@ -13,7 +13,7 @@ const presets=[
   {name:'Cinematic',roadStep:.22,scale:1.25,samples:8,shadow:4096,cascades:2,mirror:512,hz:60,range:357,ao:1,aoTaps:16,fogSteps:48,bloom:7,skyRows:16,
     reflect:1536,reflectHz:240,cube:2,sharp:.22,foliage:1.6,crops:30,particles:6000,flame:48,blur:.7}
 ]
-const settings={blur:!matchMedia('(prefers-reduced-motion: reduce)').matches,quality:1,fov:76,sensitivity:1,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,lights:true}
+const settings={blur:!matchMedia('(prefers-reduced-motion: reduce)').matches,quality:1,fov:76,sensitivity:1,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,lights:true,sound:true}
 try{Object.assign(settings,JSON.parse(localStorage.getItem('bbs-view-1')||'{}'))}catch{}
 if(!Number.isInteger(settings.quality)||!presets[settings.quality])settings.quality=1
 if(![0,1,2,3,4].includes(settings.mirrors))settings.mirrors='auto'
@@ -61,9 +61,10 @@ function controlsForView(){
     if(e.code==='KeyL'){settings.lights=!settings.lights;announce(g,settings.lights?'Headlights on':'Headlights off')}
   })
   settings.sandbox=!!settings.sandbox
+  settings.sound=settings.sound!==false
   nitrous.unlimited=settings.sandbox
-  const switches=['motion','blur','sandbox']
-  for(const k of ['quality','motion','blur','sandbox','sensitivity','fov','mirrors']){
+  const switches=['motion','blur','sound','sandbox']
+  for(const k of ['quality','motion','blur','sound','sandbox','sensitivity','fov','mirrors']){
     const el=$(k)
     if(switches.includes(k))el.checked=settings[k]
     else el.value=settings[k]??'auto'

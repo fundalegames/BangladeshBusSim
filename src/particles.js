@@ -261,6 +261,7 @@ function particleSystem(renderer){
     const entry=soaked[i]<.004&&depth>.004
     soaked[i]=depth
     const deep=clamp(depth/.05,0,1.5),front=i<2
+    if(depth>.004)coachSoak.value=Math.min(1,coachSoak.value+deep*power*(entry?.22:dt*1.1))
     let n=due('w'+i,depth>.004?v*(14+80*deep)*(front?1:.6)*limit/2800:0,dt)
     if(entry)n+=Math.round((30+190*deep)*power*limit/2800)
     // Water is thrown sideways off the tread shoulder in a rising sheet.
@@ -332,6 +333,8 @@ function particleSystem(renderer){
     limit=Math.min(N,preset.particles)
     if(run!==g.events||g.time<lastTime||g.time-lastTime>.5)clear(g)
     const dt=clamp(g.time-lastTime,0,.05)
+    // Wet bodywork dries over about half a minute.
+    coachSoak.value*=Math.exp(-dt/11)
     lastTime=g.time
     const boost=menu?0:g.boost||0,v=Math.abs(g.v),flick=.86+.14*Math.sin(g.time*71)+.1*Math.sin(g.time*113+1)
     if(dt>0&&!menu){
