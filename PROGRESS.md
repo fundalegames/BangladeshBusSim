@@ -7,7 +7,7 @@ Update this file at the end of every stage.
 
 - Capture on this machine: `BROWSER="C:/Program Files/Google/Chrome/Application/chrome.exe" node tools/capture.cjs <scratch dir> --adapter=d3d11 --width=1440 chase dusk wet grazing`. `playwright-core` is installed in the ignored `node_modules/`.
 - GPU here: Intel Iris Xe. **Baseline** before the overhaul (1920x1080, Medium, Hard, `--from=225 bench`): route 1 28.7 ms, route 2 34.3 ms, route 3 32.4 ms median.
-- **Timings are only valid with the GPU idle.** On 27 Dec another game was running and commit `123bf3a` measured 240 ms instead of its earlier 39.6 ms (route 2, Medium, Hard). Compare against a control commit in the same session, and take final figures later. In that session the build at `3ccce46` was no slower than `123bf3a` (198 ms against 239 ms).
+- **`bench` timings are only valid with the GPU idle.** Use the `passes` view when it is busy, and compare builds in the same session. Results are in `docs/REVIEW.md`.
 - Commit after each stage on `main`. Do not push.
 - `route.sky` also selects road geometry. Never change it for lighting.
 - Do not grep or open `assets/*.js` without `cut -c`; lines are megabytes long.
@@ -22,8 +22,8 @@ Update this file at the end of every stage.
 ## Checklist
 
 ### 1. Objective
-- [ ] Original routes, coach, controls, timing, records preserved
-- [ ] Real rendering, material, environment and gameplay changes
+- [x] Original routes, coach, controls, timing, records preserved
+- [x] Real rendering, material, environment and gameplay changes
 
 ### 2. Sunset sky
 - [x] Orange/amber/gold/red gradients · large hazy sun · layered volumetric clouds (FBM + Worley) · several altitudes moving
@@ -34,8 +34,8 @@ Update this file at the end of every stage.
 - [x] Anisotropic scattering, shadowed shafts, warm lit / cool shadow, clear foreground, driving visibility
 
 ### 4. Rendering pipeline
-- [ ] PBR, normal/roughness/AO maps, SSAO, cascades, contact shadows, HDR, emissive, selective bloom, ACES
-- [ ] Fresnel, rim light, planar reflections, caustics, transmission, volumetrics, AA, grading, motion blur
+- [x] PBR, normal/roughness/AO maps, SSAO, cascades, contact shadows, HDR, emissive, selective bloom, ACES
+- [x] Fresnel, rim light, planar reflections, caustics, transmission, volumetrics, AA, grading, motion blur
 
 ### 5. Road surface
 - [x] Branching cracks, fracture networks, secondary cracks, aggregate, broken edges, patches, mud, stains, tyre marks
@@ -87,7 +87,14 @@ Update this file at the end of every stage.
 - [x] Value/gradient, Worley, FBM, domain warp, seeded, applied to every listed system
 
 ### 18. Performance
-- [ ] Low / Medium / High / Ultra / Cinematic, instancing, culling, LOD, pooling, half-resolution volumetrics, temporal accumulation, adaptive scale, measured timings
+- [x] Low / Medium / High / Ultra / Cinematic, instancing, culling, LOD, pooling, half-resolution volumetrics, temporal accumulation, adaptive scale, measured timings
 
 ### 19–20. Acceptance
-- [ ] Full test suite, browser check, visual comparison with `references/`, docs updated, final summary with limitations
+- [x] Full test suite, browser check, visual comparison with `references/`, docs updated, final summary with limitations
+
+## Not met or approximated
+
+- 60 fps at 1920×1080 is not reached on Intel Iris Xe. Medium costs about the same as the original build, and Low costs less.
+- No compute or tessellation in WebGL: pooled JavaScript particles, dense road mesh and parallax mapping instead.
+- The flame is not visible as an image in puddle reflections. It lights them.
+- Not tested: idle-GPU timings of the new presets, discrete GPUs, touch hardware, and sound by ear.

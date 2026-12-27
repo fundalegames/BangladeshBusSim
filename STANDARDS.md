@@ -15,4 +15,4 @@ Items were revised for the overhaul described in [SPEC.md](SPEC.md). [PROGRESS.m
 
 ## Outcome
 
-Items 01–09 passed the implementation and review checks. Item 10 missed the original 60 fps target. The user accepted the measured performance. See [the review](docs/REVIEW.md) for evidence, remaining visual limitations and timings.
+Items 01–09 passed the implementation and review checks. Item 10 misses 60 fps on the integrated GPU used for testing. The earlier build missed it too, and the user accepted that build's performance. The overhauled build has not had that decision. See [the review](docs/REVIEW.md) for evidence, limitations and timings.

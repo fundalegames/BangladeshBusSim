@@ -51,10 +51,11 @@ function flameVolume(){
       float core=exp(-d*d*(5.+4.*u))*exp(-u*3.6);
       float rings=exp(-d*d*10.)*pow(.5+.5*cos(z*7.2-.4),5.)*exp(-u*4.2);
       float rim=body*(1.-body)*4.;
-      vec3 c=vec3(.04,.62,7.4)*body*body*1.15;
-      c+=vec3(.05,1.7,3.9)*rim*(.35+.65*b.g)*(1.-.55*u)*.72;
-      c+=vec3(1.05,.16,3.4)*rim*smoothstep(.3,.95,u)*.62;
-      c+=vec3(11.,14.,19.)*(core*1.15+rings*1.6);
+      // Green keeps the body blue: ACES turns bright pure blue to lilac.
+      vec3 c=vec3(0.,1.75,5.6)*body*body*.8;
+      c+=vec3(0.,2.1,3.6)*rim*(.35+.65*b.g)*(1.-.55*u)*.72;
+      c+=vec3(.8,.2,3.)*rim*smoothstep(.45,1.,u)*.5;
+      c+=vec3(8.,13.,19.)*(core*1.05+rings*1.5);
       // Unburnt fuel flares orange in a few ragged licks near the tips.
       c+=vec3(7.,2.1,.25)*body*smoothstep(.62,.8,b.b+a.g*.22)*smoothstep(.16,.5,u)*.55;
       return vec4(c,body);
@@ -76,7 +77,7 @@ function flameVolume(){
         light+=clear*k.rgb*stride*1.05;
         clear*=fade;
       }
-      gl_FragColor=vec4(light*spool,(1.-clear)*.6*spool);
+      gl_FragColor=vec4(light*spool,(1.-clear)*.86*spool);
     }`})
   uniforms.localEye={value:new T.Vector3()}
   const mesh=new T.Mesh(new T.BoxBufferGeometry(4.6,3.65,11.1),material)

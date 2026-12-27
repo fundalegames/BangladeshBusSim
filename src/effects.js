@@ -9,7 +9,7 @@ const atmosphere={
   level:{value:1},mist:{value:.003},groundFog:{value:.03},fogShadow:{value:1},clockSeconds:{value:0},
   // Two moving lights shared by surfaces, particles and fog: exhaust flame and
   // impact sparks. The beam is the pair of headlights as the fog sees it.
-  flareA:{value:new T.Vector4()},flareColourA:{value:new T.Vector3(.12,.42,1)},
+  flareA:{value:new T.Vector4()},flareColourA:{value:new T.Vector3(.04,.5,1)},
   flareB:{value:new T.Vector4()},flareColourB:{value:new T.Vector3(1,.55,.2)},
   // The six nearest street lamps and shop bulbs, chosen in world.js.
   lamps:{value:Array.from({length:6},()=>new T.Vector4())},lampTint:{value:new T.Vector3(1,.56,.22)},

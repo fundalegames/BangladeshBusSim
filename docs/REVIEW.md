@@ -1,51 +1,62 @@
 # Browser review
 
-Chrome 147 opened the local HTML with WebGL through ANGLE on Intel Arc Graphics (MTL), Mesa OpenGL 4.6. The game has no native renderer. All 37 HTML references resolve locally.
+Checked on 27 December 2026 in headless Chrome 159 on Windows 11, through ANGLE Direct3D 11 on Intel Iris Xe Graphics. This replaces the review of the build before the overhaul, which is in the Git history.
 
-## Image checks
+## Against the references
 
-The left column shows the supplied DaleHaul reference. The right column shows Bangladesh Bus Simulator. Rows cover chase, grazing road surface, depth, sunset and cab. The source frames used Medium graphics at 1440 × 810, fixed route seeds and four seconds of scene time. The camera follows each vehicle's lane and dimensions. Matching the road edge required different lateral offsets in the grazing view. The review included full-size crops, reverse views, the market and an off-road view of the bridge.
+The left column shows the images in `references/`. The right column shows the game on High at 1440 × 810.
 
-![Reference and game at five corresponding views](review/comparison.jpg)
+![Reference images and the game](review/comparison.jpg)
 
-The short move shows frames 0, 6 and 11 at 24 Hz, starting at 67 metres and travelling at 15 m/s. The reference is above the new game. These are separate 960 × 540 motion samples. The reference move used software WebGL and is excluded from timing comparisons.
+- **Industry in smog**: stacks, smoke and layered amber haze are present. The game has pairs of brick kilns beside a road, not a refinery skyline.
+- **Broken road**: cracks, lifted slabs and puddles carry the low sun. The cracks are shallower than in the photograph, because the physics uses the same surface and must stay drivable.
+- **Wetland**: palms, flooded fields and reeds reflect the sky. The haze is thicker and warmer than in the photograph.
+- **Nitrous**: a white core with blue, cyan and violet edges, sparks and blue light on the bus, road and smoke. The flame reads paler against a bright sunset than on a night track.
 
-![Repeatable motion comparison](review/move.jpg)
+Other views on routes 1, 2 and 3:
 
-### Five issues in order of impact
-
-1. A palm hid the coach in the wet-route menu. The first roadside lot now leaves the camera clear throughout its sway.
-2. Bare margins separated the fields from the road. Grounded blade clusters, varied rice rows, a broken gravel lip and drainage now connect them.
-3. Car glazing appeared angular and too dark. Curved sections and consistent normals improved reflections and the outlines of approaching cars.
-4. Repeated shopfronts looked empty. Stocked counters, rooftop details, awnings, overhead wiring and varied finishes improve the side view.
-5. Regular bright bands crossed the sunset fields. Irregular irrigation channels and higher distant roughness reduce this glare.
-
-Distant foliage uses cutouts. Thin leaves and wires can shimmer, shadow edges remain visible, and repeated shop components can be recognised. Photographic realism and invisible detail transitions at every speed are unverified.
+![Chase, town, cab, nitrous, splash and collision](review/views.jpg)
 
 ## Timing
 
-The fixed-size benchmark moves the camera and traffic deterministically, warms up six frames, then waits for a WebGL pixel readback on every frame. These are render costs. They exclude the live physics loop, HUD composition and vertical sync. All samples below used a 1920 × 1080 drawing buffer, Medium with MSAA, and Hard traffic for the bus. The paired runs use 64 frames at 15 m/s and 24 Hz. The faster runs use 90 frames at 55 m/s and 60 Hz, crossing a streaming boundary.
+Another program was using about two thirds of the GPU throughout, so ordinary frame times were not usable. The figures below are GPU milliseconds per frame at 1920 × 1080 on Hard. They add up timer queries per material, keeping a low percentile over 24 frames, which estimates the cost on an idle GPU. The script for the original build used a slightly simpler sum. Treat differences of a few milliseconds as noise.
 
-| Scene | Load s | Median / p90 ms | Mean ms | Median draws | Median triangles | JS heap MiB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| DaleHaul paired | 3.36 | 10.1 / 16.5 | 11.86 | 255 | 499,319 | 104 |
-| Paddy Express paired | 1.75 | 16.3 / 20.9 | 16.70 | 382.5 | 743,874 | 169 |
-| Paddy Express fast | 1.91 | 17.7 / 22.7 | 18.48 | 390 | 747,768 | 159 |
-| Monsoon Hills town fast | 1.75 | 19.5 / 24.5 | 19.64 | 476 | 1,703,111 | 242 |
+| Build | Route 1 | Route 2 | Route 3 |
+| --- | ---: | ---: | ---: |
+| Before the overhaul, Medium | 29 | 33 | 31 |
+| Low | 17 | 17 | 21 |
+| Medium (default) | 31 | 29 | 36 |
+| High | 51 | 61 | 60 |
+| Ultra | 63 | 71 | 74 |
+| Cinematic | 112 | 180 | 156 |
 
-The faster samples equate to about 54 and 51 frames per second. Geometry generation can cause occasional longer frames. The town has many more shadow-casting surfaces. Runtime adaptive scaling remains available. The original 60 fps target was missed and the user accepted the measured performance.
+- With the GPU idle, the original build took 28.7, 34.3 and 32.4 ms, so the estimate is close for that build. The new presets have not been timed on an idle GPU.
+- **60 fps is not reached on this integrated GPU at full HD at any preset.** Low is the closest. High and above are meant for discrete graphics cards, and none was available to test.
+- In a run, internal resolution falls to as little as 62% of the preset when frames stay above 25 ms. The table does not include this.
+- Physics takes about 1.9 ms per tick in Node with 68 cars, against 2.5 ms before.
+- Launch with an empty shader cache takes about 14 s, against 11 s before. Shaders compile in parallel. Without that it took 27 to 37 s.
+
+## Known limitations
+
+- WebGL has no compute shaders or hardware tessellation. Particles are simulated in JavaScript with fixed budgets, and road relief comes from a dense mesh plus parallax mapping.
+- Planar reflections cover the road and water level only. Glass and paint use a cube probe and the sky.
+- The nitrous flame lights wet surfaces but does not appear as an image in puddle reflections.
+- Fog is marched at half resolution and reprojected, so thin wires and leaves can show slight halos or shimmer, mostly on Low and Medium.
+- Changing route or preset compiles any shaders not used yet and can pause for a moment.
+- Sound is synthesised and has only been checked for correct state, not judged by ear.
+- Touch controls include a Boost button, but no physical phone or tablet was tested.
+
+## Checks
+
+All 28 Node tests pass, including nine complete simulated drives. The browser check covers launch, driving, nitrous, recovery, reverse, the cab and mirrors, all five presets, sandbox runs, pause, finish and saved times. Seven restarts held at 454 geometries and 122 textures, with no WebGL or shader errors.
 
 ## Reproduction
 
-Run from the project root with Playwright Core available to Node. Set BROWSER to a local Chromium executable if necessary. Capture output paths are arbitrary. Playing the game needs none of this tooling.
+Run from the project root with Playwright Core available to Node. Set `BROWSER` to a Chromium executable if necessary. Playing the game needs none of this.
 
 ```sh
 node --test tests/*.test.js
-node tools/capture.cjs review-output --adapter=gl --width=1440 menu chase grazing depth cab wet dusk pylon hill check
-node tools/capture.cjs motion-output --adapter=gl --width=960 --frames=12 motion
-node tools/capture.cjs paired-output --adapter=gl --width=1920 --frames=64 bench
-node tools/capture.cjs field-output --adapter=gl --width=1920 --frames=90 --speed=55 --hz=60 bench
-node tools/capture.cjs town-output --adapter=gl --width=1920 --frames=90 --speed=55 --hz=60 --route=2 --from=225 bench
+node tools/capture.cjs out --adapter=d3d11 --width=1440 --quality=2 menu chase grazing cab wet dusk check
+node tools/capture.cjs out --adapter=d3d11 --width=1920 --quality=1 --route=0 --from=225 --frames=24 passes
+node tools/capture.cjs out --adapter=d3d11 --width=1920 --frames=64 bench
 ```
-
-All 21 Node tests passed, including nine complete simulated keyboard drives. Browser checks covered a clean launch, driving, recovery, reverse, the cab and mirrors, controls, pause, finish, next route and a saved time after reload. Seven desktop restarts held at 381 geometries and 90 textures at 1366 × 768. Touch controls were checked in a 390 × 844 emulated viewport. Low and High without optional blur were checked at 1280 × 720. The final captures reported no shader or WebGL errors.

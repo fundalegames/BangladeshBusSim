@@ -80,6 +80,7 @@ Lighting is custom GLSL injected into Three's standard materials by string repla
 
 - r94 caches programs by material defines and callback source, not by closure values. Shader variants must be selected through `defines`. `Material.clone()` drops custom defines, so set them again.
 - r94 keys light state by scene and camera id. Secondary passes must use `viewAs(camera,main)` (`effects.js`), otherwise every material is initialised again each frame. For the same reason, change `scene.fog` in place and never replace the object.
+- `world.prepare` compiles all opening shaders in parallel before the first frame (`precompile` in `gl.js`). It finds materials through the scene, the particle scene and the `screens` list that `screenMaterial` fills. A material outside those compiles serially on first use, about a second each for the large ones.
 - Shared uniforms live in `atmosphere` (`effects.js`): fog, wetness, sun, street lamps, flame and spark lights, and quality level. `capture` is 1 during reflection, cube probe and mirror passes, and shaders skip expensive detail there.
 - Kinds `brick`, `sheet`, `plaster`, `concrete`, `timber`, `stone` and `iron` age in world space (`WEATHERED`, `AGED_*`). Moving objects must not use them, or the stains slide over the surface. Vehicles use `metal` and `paint`.
 - The sky is ray-marched into a panorama a few rows per frame and crossfaded (`sky.js`). The lighting probe is filtered from it.
