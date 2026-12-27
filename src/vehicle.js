@@ -346,8 +346,10 @@ function indicators(m,b,time){
 }
 function positionVehicle(m,g){
   const {l,front,rear,radius}=Physics.coach
-  m.position.set(g.cx+l*Math.sin(g.heading),g.bounce+l*g.pitch,-g.cs-l*Math.cos(g.heading))
-  m.rotation.set(g.pitch,-g.heading,g.roll,'YXZ')
+  // Physical attitude plus the softer lean of the body on its mounts.
+  const pitch=g.pitch+(g.dive||0),roll=g.roll+(g.heel||0)
+  m.position.set(g.cx+l*Math.sin(g.heading),g.bounce+l*pitch,-g.cs-l*Math.cos(g.heading))
+  m.rotation.set(pitch,-g.heading,roll,'YXZ')
   m.userData.brakes.visible=g.braking
   m.userData.lamps.visible=settings.lights
   indicators(m,g,g.time)
@@ -355,9 +357,7 @@ function positionVehicle(m,g){
     const {x,z}=hub.position,base=rear-front
     const angle=z===front?Math.atan(base*Math.tan(g.steer)/(base-x*Math.tan(g.steer))):0
     hub.rotation.set(-g.rotation,-angle,0,'YXZ')
-    const sin=Math.sin(g.heading),cos=Math.cos(g.heading)
-    const wx=g.cx+x*cos+(l-z)*sin,ws=g.cs-x*sin+(l-z)*cos
-    const ground=Physics.ground(wx,ws,g.route)
-    hub.position.y=radius+ground-g.bounce-g.roll*x+g.pitch*(z-l)
+    const wheel=(z===front?0:2)+(x>0?1:0)
+    hub.position.y=radius+(g['wheel'+wheel]??0)-g.bounce-roll*x+pitch*(z-l)
   }
 }

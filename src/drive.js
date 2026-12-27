@@ -18,7 +18,7 @@ const routes=[
           [4150,'river2'],[4615,'route2'],[4816,'market'],[5157,'bend'],[5296,'finish500'],[5696,'finish100']]}
 ]
 const dynamics=typeof module!=='undefined'?require('./physics.js'):Physics
-const modes=typeof module!=='undefined'?require('./config.js'):difficulties
+const modes=typeof module!=='undefined'?require('./config.js').difficulties:difficulties
 function create(route,density=modes[1].density){
   return Object.assign(dynamics.init(route,density),{time:0,elapsed:0,started:false,topSpeed:0,penalty:0,reset:0,notice:'',timer:0,done:false})
 }
@@ -52,9 +52,13 @@ function tick(g,dt,keys={}){
   if(g.done)return
   g.timer-=dt
   g.time+=dt
-  if(keys.KeyW)g.started=true
+  if(keys.KeyW||keys.ShiftLeft&&g.nitro>0&&!g.reverse)g.started=true
   const prior=g.s
   dynamics.step(g,dt,keys)
+  // Far off the course, or down in a river: nothing left to drive on.
+  const lost=Math.abs(g.x)>70||g.bounce<-2.6
+  g.lost=lost?(g.lost||0)+dt:0
+  if(g.lost>1.6||Math.abs(g.x)>160){action(g,'KeyX');g.lost=0}
   if(!g.started)return
   g.topSpeed=Math.max(g.topSpeed,Math.abs(g.v))
   const finish=g.route.length

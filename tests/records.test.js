@@ -1,6 +1,6 @@
 'use strict'
 const {test}=require('node:test'),assert=require('node:assert/strict')
-const difficulties=require('../src/config.js')
+const {difficulties}=require('../src/config.js')
 const {recordBook,clockText}=require('../src/records.js')
 const {routes,create,tick,action}=require('../src/drive.js')
 const P=require('../src/physics.js')

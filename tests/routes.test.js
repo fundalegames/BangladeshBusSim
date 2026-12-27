@@ -1,7 +1,7 @@
 'use strict'
 const assert=require('node:assert/strict'),test=require('node:test')
 const {create,tick,routes}=require('../src/drive.js')
-const levels=require('../src/config.js')
+const {difficulties:levels}=require('../src/config.js')
 const {centre,heading}=require('../src/road.js')
 const terrain=require('../src/terrain.js')
 const driver=require('../tools/driver.cjs')

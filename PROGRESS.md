@@ -47,7 +47,7 @@ Update this file at the end of every stage.
 
 ### 7. Physical road damage
 - [x] Potholes, raised patches, uneven sections, broken edges, ridges, launch bumps, collision matches visuals
-- [ ] Bounce, pitch, roll, compression/rebound, lost tyre contact, airtime, stable
+- [x] Bounce, pitch, roll, compression/rebound, lost tyre contact, airtime, stable
 
 ### 8. Wetlands and rivers
 - [ ] Rivers beside road, ponds, flooded fields, marsh, muddy banks, drains, reeds and aquatic plants, rice, tree lines into smog
@@ -68,7 +68,7 @@ Update this file at the end of every stage.
 - [ ] Load-dependent diesel smoke, turbulence, expansion, wind, soft intersections, lit, heat distortion
 
 ### 13. Handling
-- [ ] Faster steering, more authority, speed-sensitive, throttle, braking, suspension, roll, pitch, vibration, rough-road shake, wheel travel, surface traction
+- [x] Faster steering, more authority, speed-sensitive, throttle, braking, suspension, roll, pitch, vibration, rough-road shake, wheel travel, surface traction
 
 ### 14. Nitrous
 - [ ] Left Shift, acceleration, top speed, airtime, steering control, meter, configurable duration/consumption/recharge, unlimited mode

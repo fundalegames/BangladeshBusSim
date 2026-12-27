@@ -4,7 +4,7 @@
 function fixedClock(){
   const dt=1/60
   let elapsed=0,source=null,resetId
-  const fields=['s','x','cx','cs','heading','rotation','steer','pitch','roll','bounce','v','time','rpm']
+  const fields=['s','x','cx','cs','heading','rotation','steer','pitch','roll','bounce','dive','heel','v','time','rpm','boost','nitro','wheel0','wheel1','wheel2','wheel3']
   const prev=[]
   function advance(state,seconds,step){
     if(state!==source||state.reset!==resetId){
