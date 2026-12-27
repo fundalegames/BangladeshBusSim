@@ -25,6 +25,7 @@ function summary(samples){
 const backends={
   software:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
   gl:['--use-gl=angle','--use-angle=gl'],
+  d3d11:['--use-gl=angle','--use-angle=d3d11'],
 }
 async function capture(){
   const browser=await chromium.launch({executablePath:process.env.BROWSER||undefined,headless:true,
