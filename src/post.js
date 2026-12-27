@@ -448,13 +448,14 @@ function pipeline(renderer,sun,outer){
       compose.uniforms.aoMap.value=t.ao.texture
       compose.uniforms.aoPower.value=p.ao
       run(compose,t.lit)
-      if(o.effects)renderer.render(o.effects,camera,t.lit,false)
       let result=t.lit
       if(o.blur>0||o.burst>.001){
         smear.uniforms.colour.value=t.lit.texture
         smear.uniforms.amount.value=o.blur;smear.uniforms.burst.value=o.burst*.055
         run(smear,t.swap);result=t.swap
       }
+      // Particles carry their own shutter streaks, so they follow the blur.
+      if(o.effects)renderer.render(o.effects,camera,result,false)
       const n=Math.min(p.bloom,t.bloom.length)
       for(let i=0;i<n;i++){
         const src=i?t.bloom[i-1]:result

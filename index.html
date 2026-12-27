@@ -73,6 +73,7 @@
     <div id="meter" class="panel">
       <div class="row"><strong id="speed">0</strong><small>km/h</small><b id="gear">D1</b></div>
       <div class="track"><i id="needle"></i></div>
+      <div id="tank" title="Nitrous (Left Shift)"><svg viewBox="0 0 24 24"><path d="M13.6 1.8c.7 4.6-5.9 6.2-5.9 12.1 0 1.3.4 2.3 1 3.1-.1-2.5 1.2-4 2.7-5.3.2 2.6 3.2 3.4 2.3 6.6 1.7-1 2.6-2.6 2.6-4.6 0-1.300-.5-2.500-1-3.500 1.900 1.300 3.100 3.300 3.100 5.800 0 3.800-2.900 6.200-6.400 6.200S5 19.700 5 15.400C5 9.200 12 7.700 13.600 1.800z"/></svg><div class="track"><i id="nitro"></i></div></div>
       <div id="drivetrain"><span id="rpm"></span><span id="signal"></span></div>
     </div>
     <div id="prompt" class="panel" hidden></div>
@@ -90,6 +91,7 @@
       <label>Look sensitivity<input id="sensitivity" type="range" min=".25" max="2.5" step=".05"></label>
       <label>Camera motion<input id="motion" type="checkbox"></label>
       <label>Motion blur<input id="blur" type="checkbox"></label>
+      <label>Unlimited nitrous <small>sandbox, times not saved</small><input id="sandbox" type="checkbox"></label>
     </details>
     <button id="ok" class="primary"></button>
     <div class="row"><button id="retry">Restart run</button><button id="home">Main menu</button></div>
@@ -131,6 +133,8 @@
   <script src="src/market.js"></script>
   <script src="src/route.js"></script>
   <script src="src/river.js"></script>
+  <script src="src/particles.js"></script>
+  <script src="src/camera.js"></script>
   <script src="src/world.js"></script>
   <script src="src/game.js"></script>
 </body>

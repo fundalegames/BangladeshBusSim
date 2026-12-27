@@ -119,6 +119,14 @@ footer i{margin-right:8px;vertical-align:-1px;width:23px;height:11px}
 #gear{border:1px solid #f6bc545c;padding:5px;margin-left:auto;font:700 21px/1 Mono,monospace;color:var(--gold);border-radius:5px}
 #meter .track{margin-top:7px}
 #needle{background:var(--gold)}
+#tank{display:flex;align-items:center;gap:8px;margin-top:9px;color:#58c8ff}
+#tank svg{width:17px;height:17px;fill:currentColor;flex-shrink:0;transition:filter .12s,transform .12s}
+#tank .track{flex:1;margin:0;height:8px;background:#5b86a144;overflow:visible}
+#tank .track i{height:8px;background:linear-gradient(90deg,#1c55ff,#22b4ff 62%,#d9f7ff);transition:box-shadow .15s,opacity .2s}
+#tank.firing svg{filter:drop-shadow(0 0 7px #48b4ff);transform:scale(1.22)}
+#tank.firing .track i{box-shadow:0 0 14px 2px #2f9bffcc}
+#tank.spent .track i{opacity:.42}
+dialog label small{color:#9db8b4;font-size:12px;margin-left:auto}
 #drivetrain{margin-top:11px;font-size:13px;letter-spacing:.067em}
 #signal{color:var(--mint)}
 #prompt{padding:11px 17px;white-space:pre;font-size:14px}
@@ -127,6 +135,7 @@ footer i{margin-right:8px;vertical-align:-1px;width:23px;height:11px}
 #keys button{background:#061e23b8;font-size:16px;height:68px;padding:0;width:clamp(53px,9vw,89px);border:1px solid #ffffff69;touch-action:none}
 #keys [data-key="A"],#keys [data-key="D"]{font-size:31px}
 #keys button.held{background:var(--gold);color:var(--coal)}
+#keys [data-key="ShiftLeft"]{background:#0f55c4d9}
 #keys [data-key="W"]{background:#0d684cde}
 #keys [data-key="S"]{background:#842f23cf}
 dialog{

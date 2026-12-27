@@ -81,6 +81,8 @@ test('Ridges launch a boosted coach, which lands upright and in control',()=>{
       const v=70;g.v=v;g.vx=v*Math.sin(g.heading);g.vs=v*Math.cos(g.heading);g.gear=7;g.boost=1
       for(let i=0;i<90;i++){
         tick(g,1/60,{KeyW:true,ShiftLeft:true})
+        // Nobody is steering. Later bends end in a barrier, which is not a landing.
+        if(g.impacts)break
         assert.ok(Number.isFinite(g.bounce)&&Math.abs(g.pitch)<.3&&Math.abs(g.roll)<.3,r.name+' '+f.s)
       }
       best=Math.max(best,g.longest)

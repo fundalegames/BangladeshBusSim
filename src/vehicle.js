@@ -323,6 +323,12 @@ function vehicle(){
     }
     b.use('plastic').box(side*.89,.356,5.621,.39,.113,4.812,black)
   }
+  // Diesel tailpipe and the two nitrous jets under the rear bumper.
+  b.use('metal').bar([-.93,.42,11.2],[-.93,.42,11.7],.055,ink,12)
+  for(const side of [-1,1]){
+    b.bar([side*.64,.47,11.35],[side*.64,.47,12],.125,0x8f959c,18)
+    b.bar([side*.64,.47,11.9],[side*.64,.47,12.03],.148,0x4c5870,18)
+  }
   coachGlazing(b);coachRoof(b)
   rearCoachwork(b,brakes,lamps)
   frontCoachwork(b,lamps)

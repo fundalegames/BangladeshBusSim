@@ -43,7 +43,7 @@ Update this file at the end of every stage.
 ### 6. Puddles
 - [x] Organic lane-wide and small puddles, damp edges, planar reflections, Fresnel, animated normals, ripples
 - [x] Depth colour, absorption, refraction, caustics, smooth wet/dry transitions
-- [ ] Splashes, droplets, spray, mist, expanding ripples, scaled by speed and depth, sunset lit
+- [x] Splashes, droplets, spray, mist, expanding ripples, scaled by speed and depth, sunset lit
 
 ### 7. Physical road damage
 - [x] Potholes, raised patches, uneven sections, broken edges, ridges, launch bumps, collision matches visuals
@@ -65,22 +65,22 @@ Update this file at the end of every stage.
 - [ ] Paint, normals, roughness, mud, scratches, metal, windows, Fresnel, AO, tyres, contact shadow, rim light, lights
 
 ### 12. Exhaust
-- [ ] Load-dependent diesel smoke, turbulence, expansion, wind, soft intersections, lit, heat distortion
+- [x] Load-dependent diesel smoke, turbulence, expansion, wind, soft intersections, lit, heat distortion
 
 ### 13. Handling
 - [x] Faster steering, more authority, speed-sensitive, throttle, braking, suspension, roll, pitch, vibration, rough-road shake, wheel travel, surface traction
 
 ### 14. Nitrous
-- [ ] Left Shift, acceleration, top speed, airtime, steering control, meter, configurable duration/consumption/recharge, unlimited mode
-- [ ] Flame: white core, blue, cyan, violet edges, turbulence, length, HDR, bloom, embers, sparks, heat haze, light on bus, road and fog
-- [ ] FOV, vibration, radial blur, wind and engine feedback, smooth transitions
+- [x] Left Shift, acceleration, top speed, airtime, steering control, meter, configurable duration/consumption/recharge, unlimited mode
+- [x] Flame: white core, blue, cyan, violet edges, turbulence, length, HDR, bloom, embers, sparks, heat haze, light on bus, road and fog
+- [~] FOV, vibration, radial blur, wind and engine feedback, smooth transitions
 
 ### 15. Collisions
-- [ ] Sparks from contact point, white cores, trails, gravity, drag, bounce, cooling, dust, debris, smoke, local light, wet reflections
-- [ ] Rotational impulse, recoverable spinout, roll, instability, speed loss, camera shake, thresholds, cooldowns, pooling
+- [x] Sparks from contact point, white cores, trails, gravity, drag, bounce, cooling, dust, debris, smoke, local light, wet reflections
+- [x] Rotational impulse, recoverable spinout, roll, instability, speed loss, camera shake, thresholds, cooldowns, pooling
 
 ### 16. Camera
-- [ ] Spring chase, inertia, dynamic FOV, suspension motion, shake, airtime, collision recovery, avoidance
+- [x] Spring chase, inertia, dynamic FOV, suspension motion, shake, airtime, collision recovery, avoidance
 
 ### 17. Procedural variation
 - [ ] Value/gradient, Worley, FBM, domain warp, seeded, applied to every listed system

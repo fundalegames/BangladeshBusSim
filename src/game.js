@@ -51,7 +51,7 @@ function cycle(){
   updateHud()
 }
 const bindings=[
-  ['W / S','Accelerate / brake'],['A / D','Steer left / right'],['Space','Handbrake'],
+  ['W / S','Accelerate / brake'],['A / D','Steer left / right'],['Space','Handbrake'],['Left Shift','Nitrous boost'],
   ['R','Drive / reverse at rest'],['Q / F','Left / right indicator'],['L','Headlights'],
   ['X','Recover on the road (+8 s)'],['T','Restart run'],['C','Change camera'],
   ['Drag / M','Look around / capture mouse'],['H','Centre cab view'],['P / Esc','Pause / resume']
@@ -70,12 +70,12 @@ function dialog(kind){
   $('retry').hidden=!pause&&!(finish&&routes.length>1)
   $('home').hidden=kind==='help'
   if(finish){
-    const result=records.finish(g,level)
-    const label=result.record?(result.saved?'New personal best':'Session best · Storage unavailable'):'Finish time'
+    const result=g.sandbox?{record:false,best:records.read(r,level)}:records.finish(g,level)
+    const label=g.sandbox?'Sandbox run · Not recorded':result.record?(result.saved?'New personal best':'Session best · Storage unavailable'):'Finish time'
     $('detail').innerHTML='<div class="result"><small>'+label+'</small><strong>'+clockText(g.elapsed+g.penalty)+'</strong></div>'+
       row('Driving time',clockText(g.elapsed))+row('Recovery penalties','+'+g.penalty+' s')+
-      row('Top speed',Math.round(g.topSpeed*3.6)+' km/h')+row('Impacts',g.impacts)+
-      row('Personal best',clockText(result.best))
+      row('Top speed',Math.round(g.topSpeed*3.6)+' km/h')+row('Longest flight',g.longest.toFixed(2)+' s')+row('Impacts',g.impacts)+
+      row('Personal best',Number.isFinite(result.best)?clockText(result.best):'—')
     $('ok').textContent=routes.length>1?'Next route':'Drive again'
   }else{
     const help='The clock starts when you accelerate. Keep left, steer early and leave space to brake. Cross the chequered line on the road.'
@@ -108,7 +108,9 @@ function updateHud(){
   $('penalty').hidden=!g.penalty
   if(g.penalty)put('penalty','+'+g.penalty+'s')
   put('speed',Math.round(kmh))
-  $('needle').style.transform='scaleX('+Math.min(1,kmh/Physics.coach.topKph)+')'
+  $('needle').style.transform='scaleX('+Math.min(1,kmh/nitrous.topKph)+')'
+  $('nitro').style.transform='scaleX('+clamp(g.nitro,0,1).toFixed(3)+')'
+  $('tank').classList.toggle('firing',!!g.firing);$('tank').classList.toggle('spent',!!g.spent)
   put('gear',g.reverse?'R':'D'+g.gear)
   put('rpm',keys.Space?'Handbrake':g.braking?'Braking':g.shift>0?'Shifting':Math.round(g.rpm/10)*10+' RPM')
   put('signal',g.signal&&Math.floor(g.time*2.5)%2===0?(g.signal<0?'◀':'▶'):'')
@@ -169,7 +171,7 @@ addEventListener('keydown',e=>{
   }
   if(k==='KeyT'){start();return}
   if(k==='KeyC'){cycle();return}
-  if(['KeyQ','KeyF','Space','KeyW','KeyS','KeyD','KeyA','KeyR','KeyX'].includes(k)){
+  if(['ShiftLeft','KeyQ','KeyF','Space','KeyW','KeyS','KeyD','KeyA','KeyR','KeyX'].includes(k)){
     e.preventDefault();press(k)
   }
 })
@@ -179,11 +181,11 @@ addEventListener('blur',loseFocus)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()})
 addEventListener('resize',()=>{dirty=true})
 
-const touchGroups=[[['A','←'],['D','→']],[['R','D/R'],['X','Reset']],[['S','Brake'],['W','Go']]]
+const touchGroups=[[['A','←'],['D','→']],[['R','D/R'],['X','Reset']],[['ShiftLeft','Boost'],['S','Brake'],['W','Go']]]
 for(const group of touchGroups){
   const wrap=document.createElement('div')
   for(const [name,label] of group){
-    const el=document.createElement('button'),key='Key'+name
+    const el=document.createElement('button'),key=name.length>1?name:'Key'+name
     el.dataset.key=name;el.textContent=label
     el.addEventListener('pointerdown',e=>{
       e.preventDefault()

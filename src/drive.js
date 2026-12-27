@@ -19,6 +19,7 @@ const routes=[
 ]
 const dynamics=typeof module!=='undefined'?require('./physics.js'):Physics
 const modes=typeof module!=='undefined'?require('./config.js').difficulties:difficulties
+const nitro=typeof module!=='undefined'?require('./config.js').nitrous:nitrous
 function create(route,density=modes[1].density){
   return Object.assign(dynamics.init(route,density),{time:0,elapsed:0,started:false,topSpeed:0,penalty:0,reset:0,notice:'',timer:0,done:false})
 }
@@ -62,6 +63,7 @@ function tick(g,dt,keys={}){
   if(!g.started)return
   g.topSpeed=Math.max(g.topSpeed,Math.abs(g.v))
   const finish=g.route.length
+  if(nitro.unlimited&&g.boost>0)g.sandbox=true
   if(prior<finish&&g.s>=finish&&Math.abs(g.x)<=8.72){
     g.elapsed+=dt*(finish-prior)/(g.s-prior)
     g.done=true

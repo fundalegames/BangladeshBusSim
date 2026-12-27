@@ -233,7 +233,7 @@ const Physics=(()=>{
         // Arm of the contact about the centre of mass, across the normal.
         // Off-centre blows swing the tail; the slide is always recoverable.
         const arm=ay*nx-ax*ny,severity=cap((impact-1.2)/13,0,1)
-        const twist=cap((g.omega-spin)*1.4+Math.sign(arm)*Math.min(1,Math.abs(arm)/1.1)*.62*severity,-.95,.95)
+        const twist=cap((g.omega-spin)*1.4*cap(impact/5,.1,1)+Math.sign(arm)*Math.min(1,Math.abs(arm)/1.1)*.62*severity,-.95,.95)
         g.omega=cap(g.omega+twist,-1.35,1.35)
         g.rollSpeed+=cap(twist*.9+nx*Math.cos(g.heading)*severity*.5,-.7,.7)
         g.bounceSpeed+=severity*.7

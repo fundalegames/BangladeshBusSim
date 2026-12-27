@@ -33,7 +33,7 @@ function createView(){
   let width,height,previous,quality=-1,index=0,lastMirror=-1,lastView=-1,lastReverse=false
   let ratio=1,dynamic=1,perf={},prevClock=0
   const look=controlsForView()
-  const reflect=reflections(scene,renderer)
+  const reflect=reflections(scene,renderer),effects=particleSystem(renderer),rig=cameraRig()
   const frameStats=renderer.info
   frameStats.autoReset=false
   function resize(){
@@ -124,14 +124,17 @@ function createView(){
       if(!menu&&lastView>=0&&settings.motion)renderer.domElement.animate?.([{opacity:.45},{opacity:1}],{duration:210})
     }
     lastView=menu?-1:view
+    const snap=switching||changed||cut!==g.reset,boost=menu?0:g.boost||0
     if(camera.parent)camera.parent.remove(camera)
     camera.near=first ? .027 : .095
     if(first){
       cab.update(g,settings.motion)
       cab.eyes.rotation.set(-.201+look.look.y,look.look.x,0,'YXZ')
       cab.eyes.add(camera)
-      camera.position.set(0,0,0);camera.rotation.set(0,0,0)
-      camera.fov=settings.fov
+      // The cab keeps its own spring seat. Only boost adds a fine tremor.
+      const buzz=settings.motion?.0016*boost+.004*rig.shake()**2:0
+      camera.position.set(rig.wave(g.time,1)*buzz,rig.wave(g.time,2)*buzz,0);camera.rotation.set(0,0,rig.wave(g.time,3)*buzz*.4)
+      camera.fov=Math.min(108,settings.fov+(settings.motion?9*boost:0))
       camera.updateProjectionMatrix()
       mirrors(g,switching||changed||!!g.reverse!==lastReverse)
       lastReverse=!!g.reverse
@@ -144,16 +147,14 @@ function createView(){
       camera.projectionMatrix.elements[8]=narrow ? .025 : -.39
       camera.projectionMatrix.elements[9]=narrow ? -.086 : -.058
     }else{
-      const chase=view===1,narrow=Math.max(0,1.35-camera.aspect)
-      camera.fov=(chase?56:60)+narrow*15
-      camera.updateProjectionMatrix()
-      const local=(x,y,z)=>new T.Vector3(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),pose.rotation.y).add(pose.position)
-      camera.position.copy(chase?local(0,6.96,21.2):local(4.65,13.8,9.1))
-      camera.lookAt(chase?local(0,.29,-10.6):local(0,0,4.5))
+      rig.update(camera,g,pose,view,snap)
     }
     waterY=Terrain.spans(s,route.bridges)<124?-4.6:-.009
     reflect(camera,pose,cab,chunks,t,switching||changed)
-    post.draw(scene,camera,{preset:p,pose,heat,cab:first,exposure:1,burst:0,cut:switching||changed||cut!==g.reset,
+    camera.updateMatrixWorld(true)
+    effects.update(g,pose,camera,p,menu)
+    haze(g,boost,menu)
+    post.draw(scene,camera,{preset:p,pose,heat,cab:first,exposure:1,effects:effects.scene,burst:settings.motion?boost*(first?.4:.68):0,cut:snap,
       blur:settings.blur&&settings.motion&&!menu?p.blur:0})
     cut=g.reset
     const ms=(clock-prevClock)*1000
@@ -168,6 +169,16 @@ function createView(){
       }
     }
   }
+  // Screen position, radius and strength of the hot air behind the exhausts.
+  function haze(g,boost,menu){
+    const place=(out,x,y,z,radius,strength)=>{
+      const p=new T.Vector3(x,y,z).applyQuaternion(pose.quaternion).add(pose.position),d=p.distanceTo(camera.getWorldPosition(new T.Vector3()))
+      p.project(camera)
+      out.set(p.x*.5+.5,p.y*.5+.5,radius/d*camera.projectionMatrix.elements[5]*.5,p.z<1&&d>1&&!menu&&pose.visible?strength:0)
+    }
+    place(heat[0],TAILPIPE[0],TAILPIPE[1]+.5,TAILPIPE[2]+.9,1.1,.1+.32*(g.throttle||0))
+    place(heat[1],0,1.3,15.5+3*boost,2.9,1.5*boost)
+  }
   let mean=17,count=0,cut=0
-  return {draw,look,stats:()=>perf,cab,camera,pose,gl,renderer,post,showSky:climate.show}
+  return {draw,look,stats:()=>perf,cab,camera,pose,gl,renderer,post,effects,rig,showSky:climate.show}
 }

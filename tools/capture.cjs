@@ -172,6 +172,19 @@ async function capture(){
         const report=await page.evaluate(params=>{
           stage(params)
           for(let i=0;i<(options.passes||2);i++)renderShot()
+          // Effects need history: drive the real simulation for a while.
+          if(params.play){
+            const {speed=30,seconds=1,keys:held={}}=params.play
+            g.v=speed;g.vx=speed*Math.sin(g.heading);g.vs=speed*Math.cos(g.heading);g.gear=speed>30?7:4;g.started=true
+            if(params.play.traffic===false)for(const c of g.traffic)c.cs+=c.cs>g.cs?600:-600
+            if(params.play.ahead){
+              // Park one car across the coach's path for a certain impact.
+              const c=g.traffic.find(c=>c.dir>0)
+              c.cs=g.cs+params.play.ahead;c.cx=roadX(c.cs,g.route.sky)+g.x+(params.play.offset||0)
+              c.v=c.vx=c.vs=c.target=c.cruise=0;c.stunned=9;c.heading=roadHeading(c.cs,g.route.sky)+.3
+            }
+            for(let i=0;i<seconds*60;i++){tick(g,1/60,held);renderShot()}
+          }
           for(const a of document.getAnimations())if(Number.isFinite(a.effect.getComputedTiming().endTime))a.finish()
           const hits=[]
           if(options.pick){
