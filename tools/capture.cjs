@@ -50,14 +50,14 @@ async function capture(){
     result.launch=await page.evaluate(async opt=>{
       await document.fonts.ready
       await window.renderReady
-      const cv=document.querySelector('canvas'),gl=cv.getContext('webgl')
+      const cv=document.querySelector('canvas'),gl=world.gl
       if(!gl)throw Error('No browser WebGL context.')
       const ext=gl.getExtension('WEBGL_debug_renderer_info'),pixel=new Uint8Array(4)
       const sync=window.sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
       sync();window.gl=gl
       window.options=opt
       return {ms:performance.now()-startLoad,gpu:gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER),
-        browser:navigator.userAgent,size:[cv.width,cv.height],msaa:gl.getContextAttributes().antialias,
+        browser:navigator.userAgent,size:[cv.width,cv.height],msaa:world.post.coverage,scene:world.post.size,
         error:gl.getError(),stats:world.stats()}
     },opts)
     console.log('Launch',result.launch)
@@ -69,6 +69,12 @@ async function capture(){
         result.check=await require("./check.cjs")(page,dest,opts)
         console.log("Browser checks passed",result.check)
         save();continue
+      }
+      if(key==='sky'){
+        // The cloud panorama for the chosen route, unwrapped.
+        await page.evaluate(r=>{selected=r;start();world.draw(g,false,1,0);world.showSky()},opts.route)
+        await page.screenshot({path:path.join(dest,'sky.png')})
+        continue
       }
       if(key==='launch'){
         await page.screenshot({path:path.join(dest,key+'.png')})

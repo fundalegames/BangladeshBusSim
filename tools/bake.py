@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import math
 import subprocess
 from base64 import b64encode
 from pathlib import Path
@@ -65,79 +64,6 @@ def write_archive(name, data):
     target.write_text('// Compiled with tools/bake.py. Credits in SOURCES.md.\n'
                       'const ' + name + ' = ' + payload + '\n')
     print(target.name, len(payload) // 1024, 'KiB')
-
-
-def radiance(data):
-    # Store values in [0,~32] with more precision in the darks. Inverse in probeShader.
-    x = np.clip(data, 0, 32)
-    return (255 * np.sqrt(x / (1.4 + x)) + .5).astype(np.uint8)
-
-
-def prefilter(env):
-    """Six equirectangular lobes, the final one integrated over a cosine hemisphere."""
-    w, h = 256, 128
-    phi, alt = np.meshgrid(((np.arange(w) + .5) / w - .5) * 2 * np.pi,
-                           ((np.arange(h) + .5) / h - .5) * np.pi)
-    u = np.stack((-np.sin(phi), np.zeros_like(phi), np.cos(phi)), 2).astype(np.float32)
-    d = np.stack((np.cos(alt)*np.cos(phi), np.sin(alt),
-                  np.cos(alt)*np.sin(phi)), 2).astype(np.float32)
-    v = np.cross(u, d)
-    src = cv.resize(env, (512, 256), interpolation=cv.INTER_AREA)
-    levels = [cv.resize(env, (w, h), interpolation=cv.INTER_AREA)]
-    for step in range(1, 6):
-        accum, weight = np.zeros_like(d), 0
-        for i in range(160):
-            t, angle = (i+.5)/160, 2.39996323*i
-            if step == 5:
-                z = math.sqrt(1-t)
-                k = 1
-            else:
-                a = (step / 5)**4
-                z = max(0, 2 * (1-t) / (1+(a-1)*t) - 1)
-                k = z
-            if k <= 0:
-                continue
-            r = math.sqrt(1-z*z)
-            ray = d*z + u*(r*math.cos(angle)) + v*(r*math.sin(angle))
-            x = (np.arctan2(ray[:, :, 2], ray[:, :, 0]) / (2*np.pi) + .5)*512 - .5
-            y = (np.arcsin(np.clip(ray[:, :, 1], -1, 1)) / np.pi + .5)*256 - .5
-            accum += k * cv.remap(src, x, np.clip(y, 0, 255), cv.INTER_LINEAR,
-                                  borderMode=cv.BORDER_WRAP)
-            weight += k
-        levels.append(accum/weight)
-    return np.concatenate(levels)
-
-
-def skies():
-    out = {}
-    # Rotate the captured sun to the desired azimuth. The elevation stays as measured.
-    for route, (name, azimuth, gain, earth) in enumerate([
-        ('kloofendal_48d_partly_cloudy', 172, [1.62, 1.72, 1.77], [.142, .15, .106]),
-        ('wasteland_clouds', -112, [1.03, .54, .36], [.115, .071, .043]),
-        ('farm_field', -46, [.67, .72, .8], [.089, .104, .092])
-    ]):
-        url = f'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/{name}_puresky_4k.hdr'
-        raw = cv.imread(str(fetch(url)), cv.IMREAD_UNCHANGED)
-        sky = raw[:1024, :, ::-1].copy()
-        del raw
-        y, x = np.unravel_index(sky[:, :, 1].argmax(), sky.shape[:2])
-        sky *= np.array(gain, np.float32)
-        shift = round((azimuth/360+.5)*4096 - (x+.5))
-        sky = np.roll(sky, shift, axis=1)
-        a = ((x+shift+.5)/4096 - .5)*np.pi*2
-        el = (.5-(y+.5)/2048)*np.pi
-        sun = [math.cos(el)*math.cos(a), math.sin(el), math.cos(el)*math.sin(a)]
-        # WebGL flipY is on. Probe UVs increase with elevation, the first row is the south pole.
-        top = cv.resize(np.minimum(sky[::-1], 6), (1024, 256), interpolation=cv.INTER_AREA)
-        bottom = np.full_like(top, earth)
-        # A narrow, soft horizon of distant vegetation above the diffuse ground bounce.
-        bottom[-26:] *= np.linspace(1, .52, 26).reshape(-1, 1, 1)
-        env = prefilter(np.concatenate((bottom, top)))
-        out['dome'+str(route)] = encode(radiance(sky), 95)
-        out['light'+str(route)] = encode(radiance(env[::-1]), 98)
-        out['sun'+str(route)] = [round(k, 7) for k in sun]
-    write_archive('skylight', out)
-
 
 
 def scalar(rgb):
@@ -218,7 +144,7 @@ if __name__ == '__main__':
     CACHE = options.cache
     CACHE.mkdir(exist_ok=True, parents=True)
     import foliage
-    steps = {'sky': skies, 'materials': materials,
+    steps = {'materials': materials,
              'foliage': lambda: foliage.bake(poly, encode, write_archive)}
     for step in options.targets or steps:
         steps[step]()

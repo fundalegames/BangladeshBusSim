@@ -25,12 +25,12 @@ Update this file at the end of every stage.
 - [ ] Real rendering, material, environment and gameplay changes
 
 ### 2. Sunset sky
-- [ ] Orange/amber/gold/red gradients · large hazy sun · layered volumetric clouds (FBM + Worley) · several altitudes moving
-- [ ] Scattering through clouds, silver/gold edges · Mie and Rayleigh · HDR sun with bloom · aerial perspective · ACES
+- [x] Orange/amber/gold/red gradients · large hazy sun · layered volumetric clouds (FBM + Worley) · several altitudes moving
+- [x] Scattering through clouds, silver/gold edges · Mie and Rayleigh · HDR sun with bloom · aerial perspective · ACES
 
 ### 3. Smog and ground fog
-- [ ] Ray-marched, height-dependent, 3D noise, wind-driven, several layers and speeds
-- [ ] Anisotropic scattering, shadowed shafts, warm lit / cool shadow, clear foreground, driving visibility
+- [x] Ray-marched, height-dependent, 3D noise, wind-driven, several layers and speeds
+- [x] Anisotropic scattering, shadowed shafts, warm lit / cool shadow, clear foreground, driving visibility
 
 ### 4. Rendering pipeline
 - [ ] PBR, normal/roughness/AO maps, SSAO, cascades, contact shadows, HDR, emissive, selective bloom, ACES

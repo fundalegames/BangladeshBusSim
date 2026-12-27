@@ -6,12 +6,6 @@ The bundled Three.js r94 library carries the MIT notice in `three.js`. Ubuntu fo
 
 Rebuild with Python, Pillow, NumPy, OpenCV and curl using `python3 tools/bake.py`. Exact inputs and SHA-256 digests are in [the manifest](../tools/inputs.json). The processed archives load offline. [ambientCG CC0](https://docs.ambientcg.com/license/) materials are [Grass004](https://ambientcg.com/view?id=Grass004) and [Asphalt026C](https://ambientcg.com/view?id=Asphalt026C). The following assets use the [Poly Haven CC0 licence](https://polyhaven.com/license).
 
-- [farm_field](https://polyhaven.com/a/farm_field) by Dimitrios Savva, Jarod Guest
-- [farm_field_puresky](https://polyhaven.com/a/farm_field_puresky) by Dimitrios Savva, Jarod Guest
-- [kloofendal_48d_partly_cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy) by Greg Zaal
-- [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal, Jarod Guest
-- [wasteland_clouds](https://polyhaven.com/a/wasteland_clouds) by Sergej Majboroda
-- [wasteland_clouds_puresky](https://polyhaven.com/a/wasteland_clouds_puresky) by Jarod Guest, Sergej Majboroda
 - [aerial_asphalt_01](https://polyhaven.com/a/aerial_asphalt_01) by Rob Tuytel
 - [aerial_grass_rock](https://polyhaven.com/a/aerial_grass_rock) by Rob Tuytel
 - [asphalt_04](https://polyhaven.com/a/asphalt_04) by Jenelle van Heerden, Sergej Majboroda

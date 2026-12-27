@@ -107,8 +107,7 @@ vec2 skyUv(vec3 d){
   return vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
 }
 vec3 unpackRadiance(vec3 v){
-  vec3 q=v*v;
-  return 1.4*q/max(vec3(.045),1.-q);
+  return v;
 }
 vec3 radianceAt(vec2 uv,float row){
   vec3 e=texture2D(valleyProbe,vec2(uv.x,(clamp(uv.y,.004,.996)+row)/6.)).rgb;

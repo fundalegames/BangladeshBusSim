@@ -22,7 +22,7 @@ function prepareMaps(archives){
   }
   return Promise.all(pending)
 }
-const decodedMaps=prepareMaps([skylight,landMaps,cutouts,tropics,street,signwriting])
+const decodedMaps=prepareMaps([landMaps,cutouts,tropics,street,signwriting])
 const mapCache=new Map()
 function bakedMap(key,srgb=false,repeat=true){
   if(mapCache.has(key))return mapCache.get(key)

@@ -39,10 +39,6 @@
     "sha256": "9be1475eb6dde811e8cea0f950f2700ed75bc23c7b3fd66b6d7731c639b7faba",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_wall_slates/castle_wall_slates_nor_gl_1k.jpg"
   },
-  "farm_field_puresky_4k.hdr": {
-    "sha256": "7090661f06ed7f6b8a66b75879712164b42d819e2ce2088f69c5a643e4e503cc",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/farm_field_puresky_4k.hdr"
-  },
   "fir_tree_01_twig_alpha_1k.jpg": {
     "sha256": "1f0607dd457c32406717daffe5049b1d2248c497589c83795c623c5e8b03e542",
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.jpg"
@@ -82,10 +78,6 @@
   "jolcham_oak_bark_01_nor_gl_1k.jpg": {
     "sha256": "bdc5a310b183fdb3dee4c2c8871b15f57f2fbbaf68253a73303d8320976b1826",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jolcham_oak_bark_01/jolcham_oak_bark_01_nor_gl_1k.jpg"
-  },
-  "kloofendal_48d_partly_cloudy_puresky_4k.hdr": {
-    "sha256": "3061c00a16ecae748e84fd6c44c04804f539c118bb66325db858bad87b11bf88",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr"
   },
   "nettle_plant_alpha_1k.jpg": {
     "sha256": "74af35d39ee342de74ac9d8b83fdf2ba93532d35a8f18314193e60a9c190d9e1",
@@ -158,9 +150,5 @@
   "shrub_04_diff_1k.jpg": {
     "sha256": "0b0fa0a474753d13f3093858cea79d0de05da1e6a0c5d6e181cd351080980b6c",
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_04/shrub_04_diff_1k.jpg"
-  },
-  "wasteland_clouds_puresky_4k.hdr": {
-    "sha256": "f5076d12387720b253bb1cc9a826d10fcd1f5295041f39bfaa206475a4f8042a",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/wasteland_clouds_puresky_4k.hdr"
   }
 }

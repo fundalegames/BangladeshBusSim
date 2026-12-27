@@ -1,24 +1,19 @@
 'use strict'
-// r94 has no ACES enum. Use the linear tone mapping entry point to install
-// an ACES fitted display transform before r94's single output gamma stage.
-function installFilmic(){
-  T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(
-    'return toneMappingExposure * color;',`
-    vec3 v=mat3(.59719,.076,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*max(color*toneMappingExposure,vec3(0.));
-    vec3 a=v*(v+.0245786)-.000090537;
-    vec3 b=v*(.983729*v+.432951)+.238081;
-    return saturate(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b));`)
-}
 const atmosphere={
   truckPivot:{value:new T.Vector4()},probeOrigin:{value:new T.Vector3()},
   grassTone:{value:new T.Vector3()},
   normalOffset:{value:new T.Vector2()},
   windTime:{value:0},cutoff:{value:265},
-  horizon:{value:new T.Color()},skyPower:{value:1},
+  skyPower:{value:1},
   sunlight:{value:new T.Vector3()},sunTint:{value:new T.Color()},
-  level:{value:1},mist:{value:.003},clockSeconds:{value:0},
+  level:{value:1},mist:{value:.003},groundFog:{value:.03},fogShadow:{value:1},clockSeconds:{value:0},
+  // Two moving lights shared by surfaces, particles and fog: exhaust flame and
+  // impact sparks. The beam is the pair of headlights as the fog sees it.
+  flareA:{value:new T.Vector4()},flareColourA:{value:new T.Vector3(.12,.42,1)},
+  flareB:{value:new T.Vector4()},flareColourB:{value:new T.Vector3(1,.55,.2)},
+  beam:{value:new T.Vector4()},beamDir:{value:new T.Vector3(0,0,-1)},
   capture:{value:0},localSky:{value:null},skyMix:{value:0},
-  wetness:{value:0},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()},rain:{value:0}
+  wetness:{value:0},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()}
 }
 // Blend two overlapping, nested orthographic projections inside the same
 // directional BRDF. The outer light only supplies a shadow map.
@@ -88,6 +83,20 @@ const sunlightCode=`
     float forwardLobe=pow(max(dot(-geometry.viewDir,directLight.direction),0.),4.);
     reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.2,1.,.55)*(.07+.58*through)*(.32+forwardLobe);
   #endif
+  if(flareA.w>.002){
+    vec3 to=(viewMatrix*vec4(flareA.xyz,1.)).xyz+vViewPosition;
+    float r2=dot(to,to);
+    directLight.direction=normalize(to);
+    directLight.color=flareColourA*flareA.w/(.6+r2*.21);
+    RE_Direct(directLight,geometry,material,reflectedLight);
+  }
+  if(flareB.w>.002){
+    vec3 to=(viewMatrix*vec4(flareB.xyz,1.)).xyz+vViewPosition;
+    float r2=dot(to,to);
+    directLight.direction=normalize(to);
+    directLight.color=flareColourB*flareB.w/(.5+r2*.3);
+    RE_Direct(directLight,geometry,material,reflectedLight);
+  }
 #endif
 `
 const directChunk=T.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_DIR_LIGHTS[\s\S]*?(?=#if \( NUM_RECT_AREA_LIGHTS)/,sunlightCode)
@@ -122,48 +131,16 @@ const parallax=`
   }
 #endif
 `
-// Optical depth through an exponentially stratified medium. Shadow tests
-// along the eye ray integrate visible sunlight in the first 45 metres.
+// Fog belongs to the post pass. Only secondary views (water, cube, mirrors),
+// which have no depth to march through, evaluate this cheaper version.
 const airShader=`
-uniform vec3 sunlight,sunTint,horizon;
-uniform float skyPower;
-vec3 airColour(vec3 ray){
-  float mu=max(0.,dot(ray,sunlight));
-  return horizon+sunTint*(.13*pow(mu,5.)+.61*pow(mu,24.));
-}
-uniform float level,mist,capture;
-float opticalDepth(vec3 ray,float dist){
-  float h=ray.y*dist*.053;
-  return mist*dist*exp(-max(cameraPosition.y,-3.)*.053)*(abs(h)<.001?1.:(1.-exp(-max(h,-2.)))/h);
-}
-float shafts(vec3 ray,float dist,sampler2D depthMap,mat4 lightMatrix){
-  float cosSun=max(0.,dot(ray,sunlight));
-  if(capture>.5||level<.5||cosSun<.66||dist<2.)return 0.;
-  float extent=min(dist,45.);
-  vec3 start=(lightMatrix*vec4(cameraPosition,1.)).xyz;
-  vec3 stepRay=(lightMatrix*vec4(ray*(extent/10.),0.)).xyz;
-  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))));
-  float sum=0.;
-  for(int j=0;j<10;j++){
-    vec3 q=start+stepRay*(float(j)+jitter);
-    vec2 edge=abs(q.xy-.5);
-    float mask=1.-smoothstep(.425,.5,max(edge.x,edge.y));
-    float visibility=step(q.z-.0006,unpackRGBAToDepth(texture2D(depthMap,q.xy)));
-    sum+=mix(.55,visibility,mask);
-  }
-  return smoothstep(.38,.75,cosSun)*smoothstep(2.,7.,dist)*(.19+pow(cosSun,7.))*sum*.1*(1.-exp(-extent*mist*1.8));
-}
+uniform vec3 sunlight,sunTint;
+uniform float skyPower,level,mist,groundFog,capture;
+vec3 airColour(vec3 ray){return filteredSky(normalize(vec3(ray.x,max(.028,ray.y*.5+.02),ray.z)),.36);}
+float opticalDepth(vec3 ray,float dist){return (mist*.95+groundFog*.09)*dist;}
 `
-// The cube and water passes store scene-referred light, packed just like
-// the sky archive. Only the final camera (or a mirror feed) applies ACES.
-const displayLight=`
-  if(capture>.5){
-    vec3 c=clamp(gl_FragColor.rgb,vec3(0.),vec3(32.));
-    gl_FragColor.rgb=sqrt(c/(1.4+c));
-  }else{
-    #include <tonemapping_fragment>
-    #include <encodings_fragment>
-  }`
+// All targets hold scene-referred light. ACES is applied once, in post.js.
+const displayLight='gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(400.));'
 // A small, ground-locked analytic visibility term. Project the long chassis,
 // each tyre pair and their soft shoulders into truck coordinates. This works
 // across the grass/road seam and under a leaning, sprung vehicle.
@@ -221,23 +198,10 @@ float fresnel=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),4.);
   outgoingLight*=3.2;
 #endif
 #ifdef USE_FOG
-  float tau=opticalDepth(rayDir,dist);
-  float haze=1.-exp(-tau);
-  vec3 air=airColour(rayDir);
-  #ifdef PASTURE
-    float longRange=smoothstep(90.,450.,dist);
-    haze=mix(haze,.72,longRange);
-    haze=mix(haze,1.,smoothstep(fogNear,fogFar,dist)*(1.-smoothstep(18.,85.,abs(vColor.r))));
-    vec3 offset=rayDir*dist;
-    haze=max(haze,smoothstep(fogFar*.78,fogFar,abs(offset.z)));
-    haze=max(haze,smoothstep(202.,295.,abs(vColor.r)));
-    outgoingLight=mix(outgoingLight,air,haze);
-  #else
-    outgoingLight=mix(outgoingLight,air,mix(haze,1.,smoothstep(fogNear,fogFar,dist)));
-  #endif
-  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHTS > 0
-    outgoingLight+=sunTint*shafts(rayDir,dist,directionalShadowMap[0],directionalShadowMatrix[0]);
-  #endif
+  if(capture>.5){
+    float haze=1.-exp(-opticalDepth(rayDir,dist));
+    outgoingLight=mix(outgoingLight,airColour(rayDir),mix(haze,1.,smoothstep(fogNear,fogFar,dist)));
+  }
 #endif
 `
 function shadeWorld(shader,kind,defines){
@@ -283,6 +247,8 @@ function shadeWorld(shader,kind,defines){
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHTS > 0
         uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHTS];
       #endif
+      uniform vec4 flareA,flareB;
+      uniform vec3 flareColourA,flareColourB;
       #ifdef PAVEMENT
         uniform float wetness;
         uniform sampler2D poolMap;
@@ -356,8 +322,6 @@ function addSmoke(parent,x,y,z){
           density+=max(0.,n+.19-r*.62)*(1.-smoothstep(1.,5.8,h))*stride;
         }
         gl_FragColor=vec4(sunTint*.63+vec3(.09),(1.-exp(-.32*density))*(1.-smoothstep(41.,74.,length(eye))));
-        #include <tonemapping_fragment>
-        #include <encodings_fragment>
       }`
     })
     plumeMaterial.userData.shared=true
@@ -369,31 +333,31 @@ function addSmoke(parent,x,y,z){
 }
 let waterY=-.009
 function reflections(scene,renderer){
-  const mirror=new T.PerspectiveCamera(),cube=new T.CubeCamera(.35,94,64)
+  const mirror=new T.PerspectiveCamera(),cube=new T.CubeCamera(.35,94,128)
   const fx=atmosphere,focus=new T.Vector3(),up=new T.Vector3()
   // r94 skips the bind for a null cube (it has no image faces), leaving
   // the previous frame's target live on that sampler. Bind a real 1px cube.
   const black=texData(new Uint8Array([0,0,0,255]),1,1,false)
   const neutral=new T.CubeTexture(Array(6).fill(black))
   neutral.needsUpdate=true
+  cube.renderTarget.texture.type=T.HalfFloatType;cube.renderTarget.texture.format=T.RGBFormat
   let plane,last=-1,lastCube=-1,face=0
   return (camera,pose,cab,chunks,t,reset)=>{
-    const q=settings.quality
+    const p=presets[settings.quality]
     if(reset||last>t){
       last=lastCube=-1;face=0;fx.skyMix.value=0
       fx.localSky.value=fx.poolMap.value=null
       plane?.dispose();plane=null
     }
-    fx.rain.value=q===0?0:1
-    if(!q)return
-    const poolDue=(fx.wetness.value>0||waterY< -1||q===2)&&(last<0||t-last>1/(q===2?23:12))
+    if(!p.reflect)return
+    const poolDue=last<0||t-last>=1/p.reflectHz-.004
     const lookZ=(camera.position.z-pose.position.z)*Math.cos(pose.rotation.y)+
                 (camera.position.x-pose.position.x)*Math.sin(pose.rotation.y)
-    const cubed=q===2||(!cab.root.visible&&lookZ<4.45)
+    const cubed=p.cube>1||(p.cube>0&&!cab.root.visible)
     const origin=fx.probeOrigin.value
     const offset=Math.hypot(origin.x-pose.position.x,origin.z-pose.position.z)
     const renew=lastCube<0||offset>14
-    const cubeDue=cubed&&(renew||((q===2||offset>.25||face!==0)&&t-lastCube>(q===2?.022:.038)))
+    const cubeDue=cubed&&(renew||((offset>.25||face!==0)&&t-lastCube>(p.cube>1?.022:.038)))
     if(!cubed)fx.skyMix.value=0
     if(!poolDue&&!cubeDue)return
     scene.updateMatrixWorld(true)
@@ -421,8 +385,8 @@ function reflections(scene,renderer){
     fx.poolMap.value=null
     try{
       if(poolDue){
-        const w=q===2?512:256
-        if(!plane)plane=new T.WebGLRenderTarget(w,w/2,{minFilter:T.LinearFilter,generateMipmaps:false})
+        const w=p.reflect
+        if(!plane)plane=new T.WebGLRenderTarget(w,w/2,{minFilter:T.LinearFilter,generateMipmaps:false,type:T.HalfFloatType,format:T.RGBFormat,stencilBuffer:false})
         mirror.position.setFromMatrixPosition(camera.matrixWorld)
         mirror.position.y=2*waterY-mirror.position.y
         camera.getWorldDirection(focus);focus.y*=-1
@@ -470,117 +434,5 @@ function reflections(scene,renderer){
       pose.visible=body;cab.root.visible=inside
       for(const child of hidden)child.visible=true
     }
-  }
-}
-// Only moving meshes write velocity. The cab, road, labels and HUD stay sharp.
-// Compare against the main pass depth to reject objects hidden behind scenery.
-function objectBlur(renderer,scene){
-  if(!renderer.extensions.get('WEBGL_depth_texture'))return ()=>false
-  const mask=new T.Scene(),screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
-  const uniforms={depth:{value:null},colour:{value:null},flow:{value:null},
-    resolution:{value:new T.Vector2()},previous:{value:new T.Matrix4()},shutter:{value:0}}
-  const motion=new T.ShaderMaterial({
-    uniforms,side:T.DoubleSide,
-    vertexShader:`uniform mat4 previous;
-      varying vec4 current,old;
-      void main(){
-        current=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        old=previous*vec4(position,1.);
-        gl_Position=current;
-      }`,
-    fragmentShader:`uniform sampler2D depth;
-      uniform vec2 resolution;
-      uniform float shutter;
-      varying vec4 current,old;
-      void main(){
-        if(old.w<=0.||gl_FragCoord.z>texture2D(depth,gl_FragCoord.xy/resolution).x+.000001)discard;
-        vec2 offset=(current.xy/current.w-old.xy/old.w)*.5*resolution;
-        if(length(offset)>resolution.x*.22)discard;
-        gl_FragColor=vec4(.5+clamp(offset*shutter/24.,vec2(-.5),vec2(.5)),1.,1.);
-      }`
-  })
-  const resolve=new T.ShaderMaterial({
-    uniforms,depthTest:false,depthWrite:false,
-    vertexShader:`varying vec2 coord;
-      void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`varying vec2 coord;
-      uniform sampler2D flow,colour;
-      uniform vec2 resolution;
-      void main(){
-        vec3 v=texture2D(flow,coord).rgb;
-        vec2 velocity=(v.xy-.5)*24.;
-        vec3 c=texture2D(colour,coord).rgb;
-        if(v.z>.5&&length(velocity)>.65){
-          vec3 sum=c*c;
-          float weight=1.;
-          for(int i=1;i<=6;i++){
-            vec2 uv=coord+velocity/resolution*(float(i)/7.-.5);
-            vec3 next=texture2D(flow,uv).rgb;
-            float w=next.z*(1.-smoothstep(.04,.18,length(next.xy-v.xy)));
-            vec3 rgb=texture2D(colour,uv).rgb;
-            sum+=rgb*rgb*w;weight+=w;
-          }
-          c=sqrt(sum/weight);
-        }
-        gl_FragColor=vec4(c,1.);
-      }`
-  })
-  screen.add(new T.Mesh(new T.PlaneBufferGeometry(2,2),resolve))
-  let colour,flow,last=-1
-  const proxies=new Map(),vp=new T.Matrix4()
-  function disposeTargets(){
-    colour?.dispose();flow?.dispose()
-    colour=flow=uniforms.colour.value=uniforms.flow.value=uniforms.depth.value=null
-  }
-  return (camera,models,t,reset)=>{
-    if(settings.quality<2||!settings.blur||!renderer.getDrawingBufferSize){
-      if(colour)disposeTargets()
-      last=-1;proxies.clear();return false
-    }
-    const size=renderer.getDrawingBufferSize(),w=Math.floor(size.width),h=Math.floor(size.height)
-    if(!colour||colour.width!==w||colour.height!==h){
-      disposeTargets()
-      const options={stencilBuffer:false,minFilter:T.LinearFilter,generateMipmaps:false}
-      colour=new T.WebGLRenderTarget(w,h,options)
-      colour.depthTexture=new T.DepthTexture(w,h)
-      flow=new T.WebGLRenderTarget(w,h,{...options,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
-      uniforms.colour.value=colour.texture;uniforms.flow.value=flow.texture
-      uniforms.resolution.value.set(w,h);uniforms.depth.value=colour.depthTexture
-      reset=true
-    }
-    const elapsed=t-last
-    if(reset||elapsed<=0||elapsed>.12)proxies.clear()
-    last=t
-    renderer.render(scene,camera,colour,true)
-    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    const next=new Map()
-    for(const root of models)root.traverseVisible(o=>{
-      if(!o.isMesh||o.material.transparent)return
-      const prior=proxies.get(o)
-      const proxy=prior||new T.Mesh(o.geometry,motion)
-      if(!prior){
-        proxy.matrixAutoUpdate=false
-        proxy.userData.mvp=new T.Matrix4()
-        proxy.onBeforeRender=()=>{
-          uniforms.previous.value=proxy.userData.mvp
-          motion.uniformsNeedUpdate=true
-        }
-      }else{
-        proxy.matrix.copy(o.matrixWorld)
-        proxy.matrixWorldNeedsUpdate=true
-        mask.add(proxy)
-      }
-      next.set(o,proxy)
-    })
-    uniforms.shutter.value=clamp(.008/elapsed,.06,1)
-    renderer.render(mask,camera,flow,true)
-    while(mask.children.length)mask.remove(mask.children.at(-1))
-    proxies.clear()
-    for(const [o,proxy] of next){
-      proxy.userData.mvp.multiplyMatrices(vp,o.matrixWorld)
-      proxies.set(o,proxy)
-    }
-    renderer.render(screen,ortho)
-    return true
   }
 }

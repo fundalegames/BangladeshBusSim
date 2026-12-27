@@ -40,6 +40,7 @@ const plantFragment=`
   #include <bsdfs>
   #include <lights_pars_begin>
   #include <shadowmap_pars_fragment>
+  ${probeShader}
   ${airShader}
   uniform sampler2D atlas,leafData;
   uniform vec3 skylightColour;
@@ -110,17 +111,10 @@ const plantFragment=`
     vec3 h=normalize(sunlight-ray);
     float wax=pow(max(0.,dot(h,n)),mix(55.,11.,relief.z));
     outgoing+=sunTint*lit*wax*(1.-relief.z)*.094;
-    float tau=opticalDepth(ray,dist);
-    float end=smoothstep(cutoff*.64,cutoff,dist);
-    float scatterFog=1.-exp(-tau);
-    #ifdef DISTANT
-      scatterFog=mix(scatterFog,.72,smoothstep(90.,450.,dist));
-      end=smoothstep(cutoff*.66,cutoff,dist)*(1.-smoothstep(23.,82.,abs(offsetEye.x)));
-      end=max(end,smoothstep(cutoff*.78,cutoff,abs(offsetEye.z)));
-      end=max(end,smoothstep(202.,295.,abs(offsetEye.x)));
-    #endif
-    float haze=mix(scatterFog,1.,end);
-    outgoing=mix(outgoing,airColour(ray),haze);
+    if(capture>.5){
+      float haze=mix(1.-exp(-opticalDepth(ray,dist)),1.,smoothstep(cutoff*.64,cutoff,dist));
+      outgoing=mix(outgoing,airColour(ray),haze);
+    }
     gl_FragColor=vec4(outgoing,alpha);
     ${displayLight}
   }`
@@ -134,7 +128,7 @@ function plants(kind){
   const material=new T.ShaderMaterial({
     defines,side:T.DoubleSide,lights:true,
     uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...atmosphere,
-      atlas:{value:image},leafData:{value:bakedMap(family+'Relief')},skylightColour:lighting.foliage},
+      valleyProbe:lighting.probe,atlas:{value:image},leafData:{value:bakedMap(family+'Relief')},skylightColour:lighting.foliage},
     vertexShader:plantVertex,fragmentShader:plantFragment
   })
   material.extensions.derivatives=lighting.normals
@@ -155,12 +149,12 @@ function plants(kind){
 // Only MSAA framebuffers use alpha-to-coverage. On single-sample targets
 // (including the mirrors), use a regular depth-writing foliage cutout.
 function coverLeaves(renderer){
-  if(!lighting.coverage||renderer.getRenderTarget())return
+  if(!lighting.coverage||renderer.getRenderTarget()!==lighting.sceneTarget)return
   const gl=renderer.getContext()
   gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
 }
 function restoreCoverage(renderer){
-  if(!lighting.coverage||renderer.getRenderTarget())return
+  if(!lighting.coverage||renderer.getRenderTarget()!==lighting.sceneTarget)return
   const gl=renderer.getContext()
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
 }
@@ -209,7 +203,7 @@ function vergeGrowth(s,side,route){
 }
 function meadow(parent,index,route,height,footprints){
   const rand=seed(index*3113+651),patch=new Sprigs(),blade=new Sprigs()
-  const density=[.55,1,1.32][settings.quality]
+  const density=presets[settings.quality].foliage
   for(const side of [-1,1]){
     for(let i=0;i<Math.floor(84*30*density);i++){
       const s=index*84+rand()*84,growth=vergeGrowth(s,side,route)

@@ -167,7 +167,7 @@ function woodland(parent,index,route,objects,height){
 
 function rice(parent,index,route,height,footprints){
   const rand=seed(9149+index*751+route.sky),out=new Sprigs()
-  const n=[14,21,26][settings.quality]
+  const n=presets[settings.quality].crops
   for(const side of [-1,1]){
     for(let j=0;j<134;j++){
       const s0=index*84+j*84/134

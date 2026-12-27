@@ -84,22 +84,20 @@
     <div id="detail"></div>
     <details id="preferences">
       <summary>Camera and graphics</summary>
-      <label>Quality<select id="quality"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label>
-      <label>Mirrors<select id="mirrors"><option value="auto">Match quality</option><option value="0">Economy</option><option value="1">Balanced</option><option value="2">Sharp</option></select></label>
+      <label>Quality<select id="quality"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option><option value="4">Cinematic</option></select></label>
+      <label>Mirrors<select id="mirrors"><option value="auto">Match quality</option><option value="0">Economy</option><option value="1">Balanced</option><option value="2">Sharp</option><option value="4">Finest</option></select></label>
       <label>Cab field of view<input id="fov" type="range" min="50" max="96"></label>
       <label>Look sensitivity<input id="sensitivity" type="range" min=".25" max="2.5" step=".05"></label>
       <label>Camera motion<input id="motion" type="checkbox"></label>
-      <label>Motion blur on High<input id="blur" type="checkbox"></label>
-      <p>Reload to apply an antialiasing change after selecting a new quality level.</p>
+      <label>Motion blur<input id="blur" type="checkbox"></label>
     </details>
     <button id="ok" class="primary"></button>
     <div class="row"><button id="retry">Restart run</button><button id="home">Main menu</button></div>
   </dialog>
   <div id="loading" role="status"><img src="assets/icon.svg" alt="">Preparing the road…</div>
-  <div id="error" role="alert" hidden>Unable to start 3D graphics. Enable WebGL and reload this page.</div>
+  <div id="error" role="alert" hidden>Unable to start 3D graphics. This game needs WebGL 2. Enable hardware acceleration or use a current browser, then reload.</div>
   <noscript>Please enable JavaScript to play.</noscript>
   <script src="assets/three.js"></script>
-  <script src="assets/skylight.js"></script>
   <script src="assets/landMaps.js"></script>
   <script src="assets/cutouts.js"></script>
   <script src="assets/tropics.js"></script>
@@ -114,6 +112,7 @@
   <script src="src/physics.js"></script>
   <script src="src/drive.js"></script>
   <script src="src/step.js"></script>
+  <script src="src/gl.js"></script>
   <script src="src/mesh.js"></script>
   <script src="src/surfaces.js"></script>
   <script src="src/paving.js"></script>
@@ -122,8 +121,9 @@
   <script src="src/plants.js"></script>
   <script src="src/woodland.js"></script>
   <script src="src/instances.js"></script>
-  <script src="src/sky.js"></script>
   <script src="src/look.js"></script>
+  <script src="src/post.js"></script>
+  <script src="src/sky.js"></script>
   <script src="src/vehicle.js"></script>
   <script src="src/cars.js"></script>
   <script src="src/cab.js"></script>

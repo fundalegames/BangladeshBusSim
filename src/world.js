@@ -19,24 +19,34 @@ function chunk(index,route){
   return root
 }
 function createView(){
-  const renderer=new T.WebGLRenderer({antialias:presets[settings.quality].aa})
-  document.querySelector('#scene').append(renderer.domElement)
+  const canvas=document.createElement('canvas'),gl=openContext(canvas)
+  const renderer=new T.WebGLRenderer({canvas,context:gl})
+  bindVolume(gl)
+  document.querySelector('#scene').append(canvas)
   const scene=new T.Scene(),climate=weather(scene,renderer)
+  const post=pipeline(renderer,climate.sun,climate.outer),heat=[new T.Vector4(),new T.Vector4()]
   const camera=new T.PerspectiveCamera(56,1,.045,470)
   const cab=makeCab(),chunks=new Map(),pose=vehicle()
   scene.add(pose,cab.root)
   const updateCars=trafficPool(scene)
   let width,height,previous,quality=-1,index=0,lastMirror=-1,lastView=-1,lastReverse=false
-  let ratio=1,perf={},prevClock=0
+  let ratio=1,dynamic=1,perf={},prevClock=0
   const look=controlsForView()
-  const reflect=reflections(scene,renderer),blur=objectBlur(renderer,scene)
+  const reflect=reflections(scene,renderer)
   const frameStats=renderer.info
   frameStats.autoReset=false
   function resize(){
     width=innerWidth;height=innerHeight
-    ratio=Math.min(devicePixelRatio,presets[settings.quality].pixel,Math.sqrt(2800000/width/height))
+    ratio=Math.min(devicePixelRatio,2,Math.sqrt(8300000/width/height))
     renderer.setPixelRatio(ratio);renderer.setSize(width,height)
     camera.aspect=width/height
+    fit()
+  }
+  // The canvas keeps its full size. Only the scene behind it is scaled.
+  function fit(){
+    const p=presets[settings.quality],k=ratio*p.scale*dynamic
+    post.resize(Math.max(64,Math.round(width*k/2)*2),Math.max(64,Math.round(height*k/2)*2),p)
+    lighting.coverage=post.coverage;lighting.sceneTarget=post.target
   }
   addEventListener('resize',resize)
   function mirrors(g,reset){
@@ -54,7 +64,7 @@ function createView(){
       const w=m.reverse?p.mirror*2:p.mirror
       if(!m.target||m.target.width!==w){
         m.target?.dispose()
-        m.target=new T.WebGLRenderTarget(w,m.reverse?p.mirror:p.mirror*2,{minFilter:T.LinearFilter,generateMipmaps:false})
+        m.target=new T.WebGLRenderTarget(w,m.reverse?p.mirror:p.mirror*2,{minFilter:T.LinearFilter,generateMipmaps:false,type:T.HalfFloatType,format:T.RGBFormat,stencilBuffer:false})
         m.pane.material.map=m.target.texture
         m.pane.material.needsUpdate=true
       }
@@ -79,7 +89,7 @@ function createView(){
       for(const m of materials.values())m.aoMapIntensity=p.ao
       resize()
       previous=route;variant=route.sky
-      scene.fog=new T.Fog([0xcedbea,0xf9bc8c,0xb8cbd5][variant],p.range*.72,p.range+36)
+      scene.fog=new T.Fog(0xffffff,p.range*.72,p.range+36)
     }
     const span=Math.ceil((p.range+65)/84)
     for(const [id,m] of chunks)if(Math.abs(i-id)>span){dispose(m);chunks.delete(id)}
@@ -102,8 +112,8 @@ function createView(){
     cab.root.position.copy(pose.position);cab.root.quaternion.copy(pose.quaternion)
     cab.root.visible=first
     atmosphere.truckPivot.value.set(pose.position.x,pose.position.z,Math.sin(pose.rotation.y),Math.cos(pose.rotation.y))
-    climate(g,pose,p,settings.lights)
     const t=menu?clock:g.time
+    climate.update(g,pose,p,settings.lights,t)
     atmosphere.clockSeconds.value=t
     atmosphere.windTime.value=settings.motion?t:0
     atmosphere.cutoff.value=p.range+36
@@ -142,20 +152,21 @@ function createView(){
     }
     waterY=Terrain.spans(s,route.bridges)<124?-4.6:-.009
     reflect(camera,pose,cab,chunks,t,switching||changed)
-    if(!blur(camera,settings.quality===2?[pose,...cars.filter(m=>m?.visible)]:[pose],t,switching||changed))renderer.render(scene,camera)
+    post.draw(scene,camera,{preset:p,pose,heat,cab:first,exposure:1,burst:0,cut:switching||changed||cut!==g.reset,
+      blur:settings.blur&&settings.motion&&!menu?p.blur:0})
+    cut=g.reset
     const ms=(clock-prevClock)*1000
     prevClock=clock
-    perf={ms,calls:frameStats.render.calls,triangles:frameStats.render.triangles,...frameStats.memory,ratio}
+    perf={ms,calls:frameStats.render.calls,triangles:frameStats.render.triangles,...frameStats.memory,ratio:ratio*p.scale*dynamic}
     if(!menu&&ms>0&&ms<180){
       mean+=.045*(ms-mean)
-      if(++count>=120){
+      if(++count>=90){
         count=0
-        const max=Math.min(devicePixelRatio,p.pixel,Math.sqrt(2800000/width/height))
-        const target=Math.min(max,mean>24?Math.max(.72,ratio-.14):mean<17.1?ratio+.07:ratio)
-        if(Math.abs(target-ratio)>.01){ratio=target;renderer.setPixelRatio(ratio)}
+        const target=clamp(mean>25?dynamic-.09:mean<17.6?dynamic+.04:dynamic,.62,1)
+        if(Math.abs(target-dynamic)>.01){dynamic=target;fit()}
       }
     }
   }
-  let mean=17,count=0
-  return {draw,look,stats:()=>perf,cab,camera,pose}
+  let mean=17,count=0,cut=0
+  return {draw,look,stats:()=>perf,cab,camera,pose,gl,post,showSky:climate.show}
 }

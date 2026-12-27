@@ -50,9 +50,7 @@ function riverMaterial(){
         float glitter=pow(max(0.,dot(reflected,sunlight)),mix(706.,383.,rough));
         float f=pow(1.-abs(dot(ray,n)),4.);
         vec3 result=mix(water,sky,.106+.57*f)+sunTint*glitter*.64;
-        float mist=1.-exp(-opticalDepth(ray,dist));
-        float fade=mix(mist,1.,smoothstep(.73*cutoff,cutoff,dist));
-        gl_FragColor=vec4(mix(result,airColour(ray),fade),1.);
+        gl_FragColor=vec4(result,1.);
         ${displayLight}
       }`
   })
