@@ -87,7 +87,7 @@ function createView(){
         m.pane.material.needsUpdate=true
       }
       m.cam.far=m.reverse?65:Math.min(p.range,175);m.cam.updateProjectionMatrix()
-      renderer.render(scene,m.cam,m.target,true)
+      renderer.render(scene,viewAs(m.cam,camera),m.target,true)
     }
     renderer.shadowMap.autoUpdate=true
     pose.visible=false
@@ -107,13 +107,18 @@ function createView(){
       for(const m of materials.values())m.aoMapIntensity=p.ao
       resize()
       previous=route;variant=route.sky
-      scene.fog=new T.Fog(0xffffff,p.range*.72,p.range+36)
+      // Keep one fog object: r94 re-initialises every draw once it is replaced.
+      scene.fog=scene.fog||new T.Fog(0xffffff)
+      scene.fog.near=p.range*.72;scene.fog.far=p.range+36
     }
     const span=Math.ceil((p.range+65)/84)
     for(const [id,m] of chunks)if(Math.abs(i-id)>span){dispose(m);chunks.delete(id)}
     for(let id=i-span;id<=i+span;id++)if(!chunks.has(id)){
       const m=chunk(id,route)
       scene.add(m);chunks.set(id,m)
+      // Scenery never moves. Settle its matrices once and skip it afterwards.
+      m.updateMatrixWorld(true)
+      m.updateMatrixWorld=()=>{}
     }
     for(const [id,m] of chunks){
       const dist=Math.abs(id*84+42-s)

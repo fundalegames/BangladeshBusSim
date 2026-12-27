@@ -316,19 +316,20 @@ const Physics=(()=>{
       g.air=0
     }
   }
-  function integrate(g,h,keys,pairs,now){
+  function drift(c,h){
+    c.stunned=Math.max(0,c.stunned-h)
+    const hurt=c.stunned>0
+    c.steer=approach(c.steer,hurt?0:c.command,h*1.31)
+    const speed=approach(c.v,hurt?0:c.target,(hurt?5.6:c.braking?5.14:2.1)*h)
+    move(c,h,speed,hurt?.68:1)
+  }
+  function integrate(g,h,keys,pairs,now,cars){
     const rough=surface(g.cx,g.cs,g.route),old=g.v
     const wet=(soaked(Math.max(g.water[0],g.water[1]))+soaked(Math.max(g.water[2],g.water[3])))*.5
     const grip=rough*wet*damp[g.route.sky]*(g.load>.04?cap(.3+.78*g.load,0,1.1):0)
     g.unstable=Math.max(0,g.unstable-h/1.15)
     move(g,h,powertrain(g,keys,h,grip),grip)
-    for(const c of g.traffic){
-      c.stunned=Math.max(0,c.stunned-h)
-      const hurt=c.stunned>0
-      c.steer=approach(c.steer,hurt?0:c.command,h*1.31)
-      const speed=approach(c.v,hurt?0:c.target,(hurt?5.6:c.braking?5.14:2.1)*h)
-      move(c,h,speed,hurt?.68:1)
-    }
+    for(const c of cars)drift(c,h)
     for(let n=0;n<4;n++){
       let active=false
       for(const [a,b] of pairs){
@@ -337,7 +338,8 @@ const Physics=(()=>{
       }
       if(!active)break
     }
-    for(const b of g.bodies)b.v=b.vx*Math.sin(b.heading)+b.vs*Math.cos(b.heading)
+    g.v=g.vx*Math.sin(g.heading)+g.vs*Math.cos(g.heading)
+    for(const b of cars)b.v=b.vx*Math.sin(b.heading)+b.vs*Math.cos(b.heading)
     if(!keys.KeyW&&Math.abs(g.v)<.002)g.v=0
     project(g)
     ride(g,h,old,rough)
@@ -389,7 +391,12 @@ const Physics=(()=>{
     // The normal subdivision is fixed by the governor, even on an empty
     // road. An unusually fast post-impact spin may require more substeps.
     const n=Math.max(1,Math.ceil(travel/.16))
-    for(let i=0;i<n;i++)integrate(g,dt/n,keys,pairs,now)
+    // Cars with nothing in reach during this tick take it in one step.
+    const busy=new Set()
+    for(const [a,b] of pairs){busy.add(a);busy.add(b)}
+    const cars=[]
+    for(const c of g.traffic)if(busy.has(c)||c.stunned)cars.push(c);else drift(c,dt)
+    for(let i=0;i<n;i++)integrate(g,dt/n,keys,pairs,now,cars)
     for(const key of now)g.contacts.set(key,g.time+.8)
     for(const [key,end] of g.contacts)if(end<g.time)g.contacts.delete(key)
   }

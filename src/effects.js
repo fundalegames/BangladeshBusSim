@@ -450,6 +450,14 @@ function addSmoke(parent,x,y,z,size=1){
   volume.position.set(x+1,y+3,z)
   parent.add(volume)
 }
+// r94 keeps one light state per camera id and re-initialises a material each
+// time the id it was last drawn with changes. Secondary views therefore borrow
+// the main camera's id: same matrices, own identity, shared light state.
+const borrowed=new Map()
+function viewAs(camera,main){
+  if(!borrowed.has(camera))borrowed.set(camera,Object.create(camera,{id:{value:main.id}}))
+  return borrowed.get(camera)
+}
 let waterY=-.009
 function reflections(scene,renderer){
   const mirror=new T.PerspectiveCamera(),cube=new T.CubeCamera(.35,94,128)
@@ -523,7 +531,7 @@ function reflections(scene,renderer){
         v.multiplyScalar(2/v.dot(corner))
         m[2]=v.x;m[6]=v.y;m[10]=v.z+1;m[14]=v.w
         pose.visible=true
-        renderer.render(scene,mirror,plane,true)
+        renderer.render(scene,viewAs(mirror,camera),plane,true)
         fx.poolMap.value=plane.texture
         fx.poolMatrix.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
         last=t;seenFrom.copy(camera.position)
@@ -540,7 +548,7 @@ function reflections(scene,renderer){
         // time thereafter, skipping the stationary, unoccupied menu.
         for(let j=0;j<(renew?6:1);j++){
           cube.renderTarget.activeCubeFace=face
-          renderer.render(scene,cube.children[face],cube.renderTarget,true)
+          renderer.render(scene,viewAs(cube.children[face],camera),cube.renderTarget,true)
           face=(face+1)%6
         }
         fx.skyMix.value=.95

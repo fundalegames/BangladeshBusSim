@@ -302,6 +302,10 @@ function trafficPool(scene){
       if(!models[j]){
         const model=trafficCar(j)
         models[j]=model;scene.add(model)
+        // Only the body and the turning hubs move, and only while on show.
+        model.traverse(o=>{if(o!==model&&!model.userData.hubs.includes(o)){o.updateMatrix();o.matrixAutoUpdate=false}})
+        const whenSeen=function(force){if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force)}
+        model.updateMatrixWorld=model.userData.fine.updateMatrixWorld=whenSeen
       }
       const m=models[j],parts=m.userData
       m.visible=true
@@ -309,9 +313,11 @@ function trafficPool(scene){
       m.position.set(c.cx,0,-c.cs)
       if(near)settle(m,c,g.route,dt)
       else m.rotation.set(0,-c.heading,0,'YXZ')
-      parts.fine.visible=near
-      parts.low.visible=!near
-      if(near)for(const hub of parts.hubs)hub.rotation.set(-c.rotation,hub.position.z<0?-c.steer:0,0,'YXZ')
+      const close=Math.abs(distance)<46
+      if(close&&!parts.fine.visible)parts.fine.matrixWorldNeedsUpdate=true
+      parts.fine.visible=close
+      parts.low.visible=!close
+      if(close)for(const hub of parts.hubs)hub.rotation.set(-c.rotation,hub.position.z<0?-c.steer:0,0,'YXZ')
       parts.brakes.visible=c.braking
       indicators(m,c,g.time)
     }
