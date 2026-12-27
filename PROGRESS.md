@@ -7,6 +7,7 @@ Update this file at the end of every stage.
 
 - Capture on this machine: `BROWSER="C:/Program Files/Google/Chrome/Application/chrome.exe" node tools/capture.cjs <scratch dir> --adapter=d3d11 --width=1440 chase dusk wet grazing`. `playwright-core` is installed in the ignored `node_modules/`.
 - GPU here: Intel Iris Xe. **Baseline** before the overhaul (1920x1080, Medium, Hard, `--from=225 bench`): route 1 28.7 ms, route 2 34.3 ms, route 3 32.4 ms median.
+- **Timings are only valid with the GPU idle.** On 27 Dec another game was running and commit `123bf3a` measured 240 ms instead of its earlier 39.6 ms (route 2, Medium, Hard). Compare against a control commit in the same session, and take final figures later. In that session the build at `3ccce46` was no slower than `123bf3a` (198 ms against 239 ms).
 - Commit after each stage on `main`. Do not push.
 - `route.sky` also selects road geometry. Never change it for lighting.
 - Do not grep or open `assets/*.js` without `cut -c`; lines are megabytes long.
@@ -50,8 +51,8 @@ Update this file at the end of every stage.
 - [x] Bounce, pitch, roll, compression/rebound, lost tyre contact, airtime, stable
 
 ### 8. Wetlands and rivers
-- [ ] Rivers beside road, ponds, flooded fields, marsh, muddy banks, drains, reeds and aquatic plants, rice, tree lines into smog
-- [ ] Water: planar, Fresnel, multi-layer normals, waves, absorption, refraction, sediment, caustics, foam, soft edges, highlights
+- [x] Rivers beside road, ponds, flooded fields, marsh, muddy banks, drains, reeds and aquatic plants, rice, tree lines into smog
+- [x] Water: planar, Fresnel, multi-layer normals, waves, absorption, refraction, sediment, caustics, foam, soft edges, highlights
 
 ### 9. Environment and vegetation
 - [ ] Trees, banana, palms, grass, shrubs, rice, barriers, poles and cables, signs, shops, corrugated metal, walls, ditches, debris

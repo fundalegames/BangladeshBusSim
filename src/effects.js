@@ -13,7 +13,7 @@ const atmosphere={
   flareB:{value:new T.Vector4()},flareColourB:{value:new T.Vector3(1,.55,.2)},
   beam:{value:new T.Vector4()},beamDir:{value:new T.Vector3(0,0,-1)},
   capture:{value:0},localSky:{value:null},skyMix:{value:0},
-  wetness:{value:0},rain:{value:0},rings:{value:Array.from({length:6},()=>new T.Vector4())},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()}
+  wetness:{value:0},rain:{value:0},rings:{value:Array.from({length:6},()=>new T.Vector4())},poolMap:{value:null},poolMatrix:{value:new T.Matrix4()},mirrorY:{value:-.009}
 }
 // Blend two overlapping, nested orthographic projections inside the same
 // directional BRDF. The outer light only supplies a shadow map.
@@ -283,20 +283,22 @@ function shadeWorld(shader,kind,defines){
 // Small ray-marched chimney plumes. Integrate density inside a local box,
 // scrolling the turbulence upward while wind bends the centre line.
 let plumeMaterial
-function addSmoke(parent,x,y,z){
+function addSmoke(parent,x,y,z,size=1){
   if(!plumeMaterial){
     const noise=new Uint8Array(128*128*4)
     for(let i=0;i<128*128;i++)noise[i*4]=Terrain.noise(i%128,i>>7)*255
     plumeMaterial=new T.ShaderMaterial({
-      uniforms:{time:atmosphere.clockSeconds,vapour:{value:texData(noise,128,128)},sunTint:atmosphere.sunTint},
+      uniforms:{time:atmosphere.clockSeconds,vapour:{value:texData(noise,128,128)},sunTint:atmosphere.sunTint,sunlight:atmosphere.sunlight},
       side:T.BackSide,transparent:true,depthWrite:false,
-      vertexShader:`varying vec3 point,eye;
+      vertexShader:`varying vec3 point,eye;varying float span;
       void main(){
         point=position;
-        eye=cameraPosition-modelMatrix[3].xyz;
+        span=length(modelMatrix[0].xyz);
+        eye=(cameraPosition-modelMatrix[3].xyz)/span;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
       }`,
-      fragmentShader:`varying vec3 point,eye;
+      fragmentShader:`varying vec3 point,eye;varying float span;
+      uniform vec3 sunlight;
       uniform sampler2D vapour;
       uniform vec3 sunTint;
       uniform float time;
@@ -315,19 +317,27 @@ function addSmoke(parent,x,y,z){
         for(int i=0;i<14;i++){
           vec3 p=eye+d*(start+(float(i)+.5)*stride);
           float h=p.y+3.;
-          vec3 q=p*2.3-vec3(.51,1.45,.18)*time;
+          vec3 q=p*2.3-vec3(.51,1.45,.18)*time/sqrt(span);
           float n=cloudNoise(q)*.68+cloudNoise(q*2.9)*.32;
           p.x+=1.-.31*h-.064*h*sin(h-time);
           float r=length(p.xz)/(.18+h*.21);
           density+=max(0.,n+.19-r*.62)*(1.-smoothstep(1.,5.8,h))*stride;
         }
-        gl_FragColor=vec4(sunTint*.63+vec3(.09),(1.-exp(-.32*density))*(1.-smoothstep(41.,74.,length(eye))));
+        // Kiln soot is dark in the middle and burns orange where the low sun
+        // shows through the thinner edges.
+        float big=step(3.,span),body=1.-exp(-mix(.32,2.6,big)*density);
+        float back=pow(max(0.,dot(d,sunlight)),3.);
+        vec3 soot=vec3(.055,.047,.05)+sunTint*(.2+1.5*back)*(1.-body)+sunTint*.16;
+        gl_FragColor=vec4(mix(sunTint*.63+vec3(.09),soot,big),body*mix(1.-smoothstep(41.,74.,length(eye)),.93,big));
       }`
     })
     plumeMaterial.userData.shared=true
   }
   const volume=new T.Mesh(new T.BoxBufferGeometry(4.8,6,3),plumeMaterial)
-  volume.name='plume'
+  volume.name=size>3?'stack':'plume'
+  volume.scale.setScalar(size)
+  // The sky dome is drawn at 20, behind everything that has written depth.
+  volume.renderOrder=21
   volume.position.set(x+1,y+3,z)
   parent.add(volume)
 }
@@ -388,6 +398,7 @@ function reflections(scene,renderer){
         const w=p.reflect
         if(!plane)plane=new T.WebGLRenderTarget(w,w/2,{minFilter:T.LinearFilter,generateMipmaps:false,type:T.HalfFloatType,format:T.RGBFormat,stencilBuffer:false})
         mirror.position.setFromMatrixPosition(camera.matrixWorld)
+        fx.mirrorY.value=waterY
         mirror.position.y=2*waterY-mirror.position.y
         camera.getWorldDirection(focus);focus.y*=-1
         up.set(0,1,0).transformDirection(camera.matrixWorld);up.y*=-1

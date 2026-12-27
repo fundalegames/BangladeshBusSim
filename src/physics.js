@@ -354,7 +354,8 @@ const Physics=(()=>{
     let deepest=0
     for(let i=0;i<4;i++){
       const [x,z]=wheels[i],o=g.l-z,s=g.cs-x*sin+o*cos
-      const d=g.force[i]>0?broken.water(g.cx+x*cos+o*sin-road(s,g.route.sky),s,g.route):0
+      const wx=g.cx+x*cos+o*sin,off=wx-road(s,g.route.sky)
+      const d=!(g.force[i]>0)?0:Math.abs(off)>12.5?(land.basin(wx,s,g.route)?Math.max(0,land.table-g['wheel'+i]):0):broken.water(off,s,g.route)
       g.water[i]=d;deepest=Math.max(deepest,d)
     }
     // Ploughing through a flooded section costs speed as well as grip.

@@ -29,7 +29,8 @@ const smogShader=`
 uniform highp sampler3D noise3;
 uniform float mist,groundFog,clockSeconds;
 vec2 smogAt(vec3 p,float dist){
-  float h=max(0.,p.y+1.3);
+  // The rolling layer lies at field level and thins again over the rivers.
+  float h=max(p.y+1.3,(-1.3-p.y)*.8);
   vec3 drift=vec3(clockSeconds*.0105,0.,clockSeconds*.0042);
   vec3 broad=textureLod(noise3,p*vec3(.0061,.021,.0061)+drift*.31,0.).rgb;
   float bank=smoothstep(.36,.74,broad.b*.72+broad.g*.42);

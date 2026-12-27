@@ -16,6 +16,9 @@ function chunk(index,route){
   streetscape(root,objects)
   infrastructure(root,index,route,objects)
   bridge(root,index,route)
+  waterSheet(root,index,route,Terrain.table,12)
+  marsh(root,index,route)
+  industry(root,index,route)
   return root
 }
 function createView(){

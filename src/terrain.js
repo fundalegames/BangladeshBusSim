@@ -29,6 +29,38 @@ const Terrain=(()=>{
     }
     return 0
   }
+  // Standing water beside the road. Ponds, canals and flooded fields lie in
+  // basins cut below the water table, away from towns, cuttings and rivers.
+  const table=-1.06
+  // A river keeps company with the road through each long gap between towns,
+  // on the side that has no cutting. Returns the [start, end, side] list.
+  const courses=new Map()
+  function rivers(r){
+    if(courses.has(r))return courses.get(r)
+    const list=[],stops=[...r.towns,...r.bridges].sort((a,b)=>a[0]-b[0])
+    for(let i=1;i<stops.length;i++){
+      const a=stops[i-1][1],b=stops[i][0]
+      if(b-a<240)continue
+      const cut=(r.cuts||[]).find(c=>c[1]>a&&c[0]<b)
+      list.push([a,b,cut?-cut[2]:(list.length+r.sky)%2?1:-1])
+    }
+    courses.set(r,list)
+    return list
+  }
+  function basin(x,s,r){
+    const offset=x-centre(s,r.sky),d=Math.abs(offset)
+    if(d<12.6||d>104||s<70)return 0
+    const side=offset<0?-1:1
+    const river=rivers(r).some(([a,b,k])=>k===side&&s>a&&s<b)
+    const open=river?1:ease((noise(s*.0068+side*31.7+r.sky*13,5.3+side*2)-.3)/.13)
+    if(!open)return 0
+    const cuts=r.cuts?ease((spans(s,r.cuts.filter(c=>c[2]===side))-3)/14):1
+    const free=ease((spans(s,r.towns)-5)/17)*ease((spans(s,r.bridges)-46)/30)*ease((s-74)/30)*ease((r.length-s-50)/40)*cuts
+    if(!free)return 0
+    const wander=5*(noise(x*.07,s*.07)-.5),lake=noise(s*.0093+40,side*3)
+    const near=13+2.4*noise(s*.051,side*7),far=(r.sky===2?37:river?98:Math.min(96,near+10+lake*lake*105))+wander
+    return open*free*ease((d-near)/3.4)*ease((far-d)/6.5)
+  }
   // Bank height, fertile silt and the flatter apron occupied by shops.
   function elevation(x,s,r){
     const d=Math.abs(x-centre(s,r.sky)),side=d-edge
@@ -58,6 +90,8 @@ const Terrain=(()=>{
       const outcrop=(.4+1.21*spur)*skirt*(.4+fault*.75)
       y+=ease(water/95)*outcrop*(15+crest*(27+noise(x/93,s/116)*31))*(1-ease((d-190)/116))
     }
+    const pond=basin(x,s,r)
+    if(pond)y+=(-2.02+.34*wave-y)*pond
     return y-(y+6.33)*(1-ease(water/12))
   }
   const distances=[0,7.6,8.6,9,9.45,9.76,10.35,11,12.5,14,14.51,14.93,16,19,23,28,34,42,51,62,76,92,111,137,172,211,254,306]
@@ -83,6 +117,9 @@ const Terrain=(()=>{
     function add(type,side,s,d,w,l,model=0,scale=1,turn=0){
       const x=centre(s,r.sky)+side*d,a=heading(s,r.sky)+turn
       const y=sample(x,s,r)
+      const broad=type==='block'||type==='stall'
+      if((broad||type==='tree'||type==='palm'||type==='banana')&&
+         (basin(x,s,r)>.1||broad&&[-7,7].some(k=>basin(x+k,s,r)>.1||basin(x,s+k,r)>.1)))return
       list.push({type,side,model,scale,y,cx:x,cs:s,heading:a,w:w*scale,l:l*scale,
         id:'s'+index+'.'+list.length,im:0,ii:0,vx:0,vs:0,omega:0})
     }
@@ -134,6 +171,17 @@ const Terrain=(()=>{
         if(rand()<.65)add('tree',side,s+2,44+rand()*23,.22,.22,0,.76+rand()*.84)
       }
     }
+    // Areca and coconut palms line the far bank and the nearer bunds.
+    const shoreline=seed(index*911+r.sky*77+3)
+    for(const side of [-1,1])for(let s=from+4;s<to;s+=6.5){
+      const pick=shoreline(),scale=.5+.55*shoreline(),nudge=shoreline()*4
+      const at=d=>basin(centre(s,r.sky)+side*d,s,r)
+      if(at(19)<.6)continue
+      if(pick<.3)add('palm',side,s,11.9+nudge*.22,.16,.16,0,scale)
+      let d=22
+      while(d<104&&at(d)>.02)d+=3
+      if(pick>.25)add(pick>.86?'tree':pick>.76?'banana':'palm',side,s,d+1+nudge,.18,.18,0,scale+.14)
+    }
     for(let s=from+11;s<to;s+=28){
       if(spans(s,r.bridges)>0)add('pole',1,s,10.211,.136,.136,Math.floor(rand()*6))
     }
@@ -147,6 +195,6 @@ const Terrain=(()=>{
     }
     return list
   }
-  return {ease,noise,cutting,spans,crossing,town,shore,elevation,columns,sample,sites,railAt}
+  return {ease,noise,cutting,spans,crossing,town,shore,elevation,columns,sample,basin,rivers,table,sites,railAt}
 })()
 if(typeof module!=='undefined')module.exports=Terrain

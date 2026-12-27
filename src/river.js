@@ -1,63 +1,5 @@
 'use strict'
-// Normal and roughness share a travelling swell. Both riverbanks and boats
-// reflect into the same plane. The water itself stays out of that pass.
-let riverSurface
-function riverMaterial(){
-  if(riverSurface)return riverSurface
-  const water=maps('water')
-  const m=new T.ShaderMaterial({
-    side:T.DoubleSide,
-    uniforms:{...atmosphere,valleyProbe:lighting.probe,silt:{value:water.map},
-      ripples:{value:water.normalMap||water.map},film:{value:water.roughnessMap}},
-    vertexShader:`
-      uniform mat4 poolMatrix;
-      varying vec4 mirrorPoint;
-      varying vec3 pos;
-      void main(){
-        vec4 w=modelMatrix*vec4(position,1.);
-        mirrorPoint=poolMatrix*w;pos=w.xyz;
-        gl_Position=projectionMatrix*viewMatrix*w;
-      }`,
-    fragmentShader:probeShader+'\n#include <packing>\n'+airShader+`
-      uniform sampler2D poolMap,silt,ripples,film;
-      uniform float clockSeconds,cutoff;
-      varying vec4 mirrorPoint;
-      varying vec3 pos;
-      void main(){
-        vec3 ray=normalize(pos-cameraPosition);
-        float dist=length(pos-cameraPosition);
-        vec2 uv=pos.xz/vec2(11.,4.);
-        vec2 wave1=uv+vec2(.018,-.038)*clockSeconds;
-        vec2 wave2=mat2(.69,.24,-.31,.51)*uv+vec2(-.011,.019)*clockSeconds;
-        vec2 bump=texture2D(ripples,wave1).rg+texture2D(ripples,wave2).gr-1.;
-        vec2 ripple=texture2D(ripples,uv*vec2(2.78,3.77)-vec2(.018,.19)*clockSeconds).rg-.5;
-        float wave=pos.z*3.6+pos.x*1.73+clockSeconds*1.71+1.79*bump.x+
-          2.71*sin(pos.x*.53+pos.z*.11)+2.34*cos(pos.z*.43);
-        float waveWeight=1.-smoothstep(19.,69.,dist);
-        bump+=.76*ripple+waveWeight*vec2(.086*cos(wave),.14*sin(wave));
-        vec3 n=normalize(vec3(bump.x*.19,1.,bump.y*.331));
-        vec3 reflected=reflect(ray,n);
-        vec3 water=vec3(.119,.136,.092)*texture2D(silt,uv*.084+wave2*.107).rgb;
-        float rough=texture2D(film,wave2).g;
-        vec3 sky=filteredSky(reflected,.121+rough*.43);
-        if(level>.5&&capture<.5){
-          vec2 q=mirrorPoint.xy/max(.0001,mirrorPoint.w)*.5+.5;
-          vec2 a=abs(q-.5);
-          float weight=1.-smoothstep(.404,.483,max(a.x,a.y));
-          vec3 scene=unpackRadiance(texture2D(poolMap,q+bump*.027).rgb);
-          sky=mix(sky,scene,weight);
-        }
-        float glitter=pow(max(0.,dot(reflected,sunlight)),mix(706.,383.,rough));
-        float f=pow(1.-abs(dot(ray,n)),4.);
-        vec3 result=mix(water,sky,.106+.57*f)+sunTint*glitter*.64;
-        gl_FragColor=vec4(result,1.);
-        ${displayLight}
-      }`
-  })
-  m.userData.shared=true
-  riverSurface=m
-  return m
-}
+// Country boats, the Payra pylons and the bridge decks. Water is in water.js.
 function countryBoat(model){
   const b=new Batch('timber'),oak=0x9b6743,ink=0x372d25
   const hue=[0x15737c,0x8b3126,0x237342][model]
@@ -137,10 +79,7 @@ function pylon(){
 function bridge(root,index,r){
   const from=index*84,to=from+84
   if(Terrain.spans(from+42,r.bridges)>42)return
-  const river=new T.Mesh(new T.PlaneBufferGeometry(680,84),riverMaterial())
-  river.rotation.x=-Math.PI/2
-  river.position.set(bend(from+42),-4.6,-from-42);river.name='pool'
-  root.add(river)
+  waterSheet(root,index,r,-4.6,0)
   if(!Terrain.crossing(from+42,r))return
   for(const s of r.towers||[])if(s>=from&&s<to)
     copies(root,template('pylon',pylon),[[...point(s,0,0)]])

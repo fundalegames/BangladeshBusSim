@@ -153,6 +153,7 @@ function woodland(parent,index,route,objects,height){
     const s=(index+rand())*84
     if(Terrain.spans(s,route.bridges)<12)continue
     const d=(route.sky===2?46:55)+rand()*191,x=bend(s)+side*d
+    if(Terrain.basin(x,s,route)>.05)continue
     const gather=Terrain.noise(x*.027,s*.021)
     if(gather+rand()*.51<(route.sky===2?.54:.73))continue
     const species=Math.floor(rand()*6),tint=treeTint(route.sky,species,rand)
@@ -178,6 +179,8 @@ function rice(parent,index,route,height,footprints){
       for(let i=0;i<n;i++){
         const s=s0+rand()*.29,x=bend(s)+side*(base+i*.757+rand()*.26)
         if(footprints.some(o=>Math.sign(o.cx-bend(o.cs))===side&&Math.abs(o.cs-s)<o.w+.88&&Math.abs(x-bend(s))<Math.abs(o.cx-bend(o.cs))+o.l+.31))continue
+        // Rice stands in shallow flood water but not out in the pond.
+        if(Terrain.basin(x,s,route)>.42)continue
         const lush=Terrain.noise(x*.079,s*.11)
         const h=.47+.21*lush+rand()*.163,w=1.46+rand()*.61
         const angle=(rand()-.5)*1.12+side*.29

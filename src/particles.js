@@ -256,7 +256,7 @@ function particleSystem(renderer){
   }
   function splash(g,pose,i,depth,v,dt,wet){
     const [wx,wz]=Physics.wheels[i],side=wx<0?-1:1
-    const p=turned(pose,wx+side*.2,0,wz+.2),x=p.x,z=p.z,y=(g['wheel'+i]||0)+Math.min(depth,.08)
+    const p=turned(pose,wx+side*.2,0,wz+.2),x=p.x,z=p.z,y=(g['wheel'+i]||0)+Math.min(depth,1.4)
     const sin=Math.sin(g.heading),cos=Math.cos(g.heading),power=clamp(v/38,0,1.7)
     const entry=soaked[i]<.004&&depth>.004
     soaked[i]=depth

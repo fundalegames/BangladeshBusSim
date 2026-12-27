@@ -225,7 +225,7 @@ function meadow(parent,index,route,height,footprints){
       const w=(1.03+rand()*.72)*Math.max(.66,size)
       const y=height(x,s)-.091
       patch.grow(tile,x,y,-s,w*sx,0,w*cz,.13*size,size,.073*size,
-        cz*.27,1,-sx*.27,lit*(warm?1.39:1.15),lit*(warm?.77:1.07),lit*(warm?.77:1.07),.57,.39)
+        cz*.27,1,-sx*.27,lit*(warm?1.22:1.15),lit*(warm?1.:1.07),lit*(warm?.72:1.07),.57,.39)
     }
     // Low, overlapping blades soften the incline along the broken shoulder.
     for(let j=0;j<201;j++){
@@ -237,7 +237,7 @@ function meadow(parent,index,route,height,footprints){
         const angle=rand()*2.1-1.05,w=1.357+rand()*.44,h=.156+rand()*.209*lush
         const l=.7+rand()*.42
         blade.grow(15,x,height(x,s)-.048,-s,w*Math.cos(angle),0,w*Math.sin(angle),.017,h,.015,
-          .113,1,.061,l*1.09,l*.84,l*.84,.41,.23)
+          .113,1,.061,l*1.02,l*.96,l*.7,.41,.23)
       }
     }
     // Isolated clumps beyond the mown bank, rooted on the ground triangles.
@@ -245,12 +245,13 @@ function meadow(parent,index,route,height,footprints){
       const s=index*84+rand()*84
       if(vergeGrowth(s,side,route)<.19)continue
       const x=bend(s)+side*(11+rand()*9),y=height(x,s)-.11
+      if(Terrain.basin(x,s,route)>.3)continue
       const n=Terrain.noise(s*.25,x*.19)
       if(n<.55)continue
       for(let j=0;j<3;j++){
         const a=rand()*3.14,w=.71+rand()*.68
         patch.grow(j===2?14:12+i%4,x+rand()*.64,y,-s+rand()*.64,w*Math.cos(a),0,w*Math.sin(a),
-                  .05,n*.68,.11,.1,1,-.15,.81,route.sky===1?.6:.89,.76,.28,.35)
+                  .05,n*.68,.11,.1,1,-.15,.81,route.sky===1?.8:.89,.66,.28,.35)
       }
     }
   }

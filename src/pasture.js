@@ -79,11 +79,18 @@ const pastureGL=`
   green=mix(green,soil,path);
   green*=1.-.26*(1.-smoothstep(8.6,10.03,distAcross))*vColor.g;
   float cavity=site.r*(1.-.28*ridge*farm);
+  // Mud darkens and turns glossy towards the water line of the ponds.
+  float groundY=cameraPosition.y-inverseTransformDirection(normalize(vViewPosition),viewMatrix).y*length(vViewPosition);
+  float bank=(1.-smoothstep(-1.04,-.62,groundY+.22*hay.r+.12*blade.g))*smoothstep(12.2,13.2,distAcross);
+  green=mix(green,vec3(.075,.05,.03)*(.55+blade.r+.8*hay.g),bank*.9);
   diffuseColor.rgb*=green*(.55+.45*cavity);
   float roughnessFactor=clamp(.947-.13*path-.52*water+.19*hay.r,.316,1.);
   float metalnessFactor=0.;
   // Break up the specular return from a flooded plot at grazing incidence.
-  roughnessFactor=mix(roughnessFactor,max(.68,roughnessFactor),.83*(1.-lineFade));
+  roughnessFactor=mix(roughnessFactor,max(.42,roughnessFactor),.7*(1.-lineFade));
+  // Paddies flooded for planting are flat enough to hold the sky.
+  roughnessFactor=mix(roughnessFactor,.13,irrigation*farm*(1.-ridge)*(.55+.45*smoothstep(.2,.7,1.-rows*lineFade)));
+  roughnessFactor=mix(roughnessFactor,.34,bank*.85);
 `
 function pastureShader(src){
   return 'uniform sampler2D siteMap,roadside;uniform vec3 grassTone;\n'+src
